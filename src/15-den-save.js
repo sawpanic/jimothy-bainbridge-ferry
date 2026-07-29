@@ -7,9 +7,10 @@
    ============================================================ */
 const DEN_STORAGE_KEY='jimothy_den_v1';
 const DEN_COLLECTIBLE_KINDS=['silverDollar','seaGlass','bottleCap'];
+const HERMIT_SHELL_QUEST='hermit-bigger-shell';
 
 function denDefaults(){
-  return {version:1,acquisitions:{},items:{}};
+  return {version:1,acquisitions:{},items:{},quests:{}};
 }
 const DenSave={
   data:denDefaults(),
@@ -22,7 +23,8 @@ const DenSave={
           this.data={
             version:1,
             acquisitions:{...(parsed.acquisitions||{})},
-            items:{...(parsed.items||{})}
+            items:{...(parsed.items||{})},
+            quests:{...(parsed.quests||{})}
           };
           return;
         }
@@ -45,7 +47,8 @@ const DenSave={
           this.data={
             version:1,
             acquisitions,
-            items:{...(newer.den.items||{})}
+            items:{...(newer.den.items||{})},
+            quests:{...(newer.den.quests||{})}
           };
           this.write();
         }
@@ -68,7 +71,15 @@ const DenSave={
     if(!id||this.data.items[id]) return false;
     this.data.items[id]=true; this.write(); return true;
   },
-  has(id){ return !!this.data.items[id]; }
+  has(id){ return !!this.data.items[id]; },
+  questStage(id){ return Math.max(0,Number(this.data.quests&&this.data.quests[id])||0); },
+  advanceQuest(id,stage){
+    if(!id) return false;
+    if(!this.data.quests) this.data.quests={};
+    const next=Math.max(0,stage|0),before=this.questStage(id);
+    if(next<=before) return false;
+    this.data.quests[id]=next; this.write(); return true;
+  }
 };
 DenSave.load();
 

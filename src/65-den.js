@@ -14,6 +14,7 @@ const DEN_STORY_ITEMS=[
   {id:'straw-hat-ribbon',label:'The straw-hat ribbon',note:'It still smells faintly of salt water and oar wood.'},
   {id:'fay-shells',label:'Shells from Fay Bainbridge',note:'The prettiest handful from the driftwood beach.'},
   {id:'fay-clams',label:'The Fay clams',note:'Three heavy local clam shells: charcoal, sand, and tide-grey.'},
+  {id:'hermit-old-shell',label:'The hermit crab\u2019s old shell',note:'Too small for its first owner, but just right for Jimothy\u2019s shelf.'},
   {id:'eagle-feather',label:'The eagle feather',note:'Found below the viewpoint, never taken from the nest.'},
   {id:'seal-portrait',label:'The seal portrait',note:'An extremely dignified portrait of an extremely silly seal.'}
 ];
@@ -178,6 +179,15 @@ function drawDenClamPail(x,y){
     g.restore();
   }
   g.strokeStyle='#846f28'; g.lineWidth=1.2; g.beginPath(); g.arc(0,-1,34,Math.PI,0); g.stroke();
+  g.restore();
+}
+function drawDenOldHermitShell(x,y){
+  const g=ctx; g.save(); g.translate(x,y);
+  g.fillStyle='rgba(48,39,31,.16)'; g.beginPath(); g.ellipse(0,10,25,6,0,0,6.3); g.fill();
+  drawHermitShell(g,-4,-2,1.05,'#6f6658',1);
+  g.fillStyle='#e9dfc9'; g.strokeStyle=C.ink; g.lineWidth=.8;
+  g.beginPath(); g.moveTo(12,-11); g.lineTo(28,-8); g.lineTo(27,3); g.lineTo(11,1); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle=C.ink; g.textAlign='center'; g.font='italic 6px Georgia'; g.fillText('OLD',20,-2);
   g.restore();
 }
 function drawDenTractor(x,y){
@@ -354,6 +364,10 @@ function drawDen(G){
         ['#b44f3e','#486f80','#d1a347','#6f855a'][i%4],C.ink,.8);
     }
     denTag('bottle-caps',x-34,y-34,68,68);
+  }
+  if(denHas('hermit-old-shell')){
+    const x=W*.88,y=lowerShelfY-14;
+    drawDenOldHermitShell(x,y); denTag('hermit-old-shell',x-35,y-35,70,52);
   }
   if(denHas('tractor-toy')){
     const x=W-108,y=floorY-12; drawDenTractor(x,y); denTag('tractor-toy',x-48,y-50,90,60);

@@ -64,7 +64,35 @@ fs.mkdirSync(outdir,{recursive:true});
       startEpisode(2); G.state='playing';
       const clamCollected=collectKind('clamKeepsake');
       const hermits=LV.entities.filter(e=>e.kind==='hermitCrab');
-      const hermit=hermits[0],hermitStart=hermit&&hermit.x;
+      const shellSeeker=hermits.find(e=>e.quest);
+      const biggerShell=LV.pickups.find(p=>p.kind==='bigHermitShell');
+      const questBefore={
+        stage:DenSave.questStage(HERMIT_SHELL_QUEST),
+        shellHidden:!!biggerShell&&!collectKind('bigHermitShell')&&!biggerShell.got
+      };
+      if(shellSeeker){
+        G.p.x=shellSeeker.x-G.p.w/2; G.p.y=shellSeeker.y; G.p.vx=0; G.p.vy=0;
+        updateBeachEntity(G,shellSeeker,1/60,0);
+      }
+      const questRequested=DenSave.questStage(HERMIT_SHELL_QUEST)===1;
+      const biggerShellCollected=collectKind('bigHermitShell');
+      const questCarrying=DenSave.questStage(HERMIT_SHELL_QUEST)===2;
+      if(shellSeeker){
+        G.p.x=shellSeeker.x-G.p.w/2; G.p.y=shellSeeker.y; G.p.vx=0; G.p.vy=0;
+        updateBeachEntity(G,shellSeeker,1/60,0);
+        updateBeachEntity(G,shellSeeker,1/60,0); /* completion is idempotent */
+      }
+      const hermitQuest={
+        before:questBefore,
+        requested:questRequested,
+        picked:biggerShellCollected,
+        carrying:questCarrying,
+        complete:DenSave.questStage(HERMIT_SHELL_QUEST)===3,
+        rewarded:DenSave.has('hermit-old-shell'),
+        roomy:!!(shellSeeker&&shellSeeker.fulfilled)
+      };
+
+      const hermit=hermits.find(e=>!e.quest),hermitStart=hermit&&hermit.x;
       if(hermit){
         G.p.x=hermit.home+400;
         for(let i=0;i<120;i++) updateBeachEntity(G,hermit,1/60,0);
@@ -88,7 +116,8 @@ fs.mkdirSync(outdir,{recursive:true});
         pumpkin:pumpkinCollected&&DenSave.has('halloween-pumpkin'),
         ticket:!!nancyTrigger&&DenSave.has('portland-ticket'),
         clams:clamCollected&&DenSave.has('fay-clams'),
-        dreidel:!!tractor&&DenSave.has('dreidel')
+        dreidel:!!tractor&&DenSave.has('dreidel'),
+        hermitQuest:hermitQuest.complete&&hermitQuest.rewarded
       };
 
       /* Fill the visual fixture only after the real earning-path assertions. */
@@ -108,14 +137,16 @@ fs.mkdirSync(outdir,{recursive:true});
         jimothyRendererBlob:drawJimothy.toString().length
       };
       render();
-      return {initial,afterPickup,afterReplay,earned,hermitState,inDen,
+      return {initial,afterPickup,afterReplay,earned,hermitQuest,hermitState,inDen,
         canvas:{w:cv.clientWidth,h:cv.clientHeight},inner:{w:innerWidth,h:innerHeight}};
     });
     await page.screenshot({path:path.join(outdir,`${tag}.png`)});
     await page.reload(); await page.waitForTimeout(200);
     const persisted=await page.evaluate(()=>({
       silver:DenSave.count('silverDollar'),
-      ticket:DenSave.has('ferry-ticket')
+      ticket:DenSave.has('ferry-ticket'),
+      hermitStage:DenSave.questStage(HERMIT_SHELL_QUEST),
+      hermitShell:DenSave.has('hermit-old-shell')
     }));
     const ok=
       result.initial.chapters===2&&result.initial.destinations===3&&
@@ -123,6 +154,9 @@ fs.mkdirSync(outdir,{recursive:true});
       result.afterPickup.count===1&&result.afterPickup.got&&
       result.afterReplay===1&&result.inDen.state==='den'&&
       Object.values(result.earned).every(Boolean)&&
+      result.hermitQuest.before.stage===0&&result.hermitQuest.before.shellHidden&&
+      result.hermitQuest.requested&&result.hermitQuest.picked&&result.hermitQuest.carrying&&
+      result.hermitQuest.complete&&result.hermitQuest.rewarded&&result.hermitQuest.roomy&&
       result.hermitState.count>=5&&result.hermitState.moved&&
       result.hermitState.bounded&&result.hermitState.hides&&
       result.inDen.decorations.includes('silver-dollars')&&
@@ -131,7 +165,9 @@ fs.mkdirSync(outdir,{recursive:true});
       result.inDen.decorations.includes('dreidel')&&
       result.inDen.decorations.includes('halloween-pumpkin')&&
       result.inDen.decorations.includes('fay-clams')&&
-      persisted.silver===1&&persisted.ticket&&errors.length===0;
+      result.inDen.decorations.includes('hermit-old-shell')&&
+      persisted.silver===1&&persisted.ticket&&persisted.hermitStage===3&&
+      persisted.hermitShell&&errors.length===0;
     if(!ok) pass=false;
     console.log(tag,ok?'DEN OK':'DEN FAIL',JSON.stringify({result,persisted,errors}));
     await context.close();

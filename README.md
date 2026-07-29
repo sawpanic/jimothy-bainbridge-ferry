@@ -16,7 +16,8 @@ earned silver dollars, sea glass, bottle caps, and story keepsakes decorate it
 automatically after their real in-game pickup or story event. Current story
 keepsakes include bread and butter, Nancy's 1998 Trail Blazers ticket, a
 cat-faced Halloween pumpkin, Fay clam shells, the tractor driver's dreidel,
-the rowboat ribbon, an eagle feather, and the seal portrait.
+the rowboat ribbon, an eagle feather, the seal portrait, and the little shell
+left behind after Jimothy helps a hermit crab find a roomier home.
 
 ## Repo layout
 
@@ -62,6 +63,10 @@ node tools/dentest.js     # verifies earned-only, replay-safe Den persistence an
 ```
 
 Run `node build.js && node tools/beats.js` after every source change.
+
+The Den test also exercises the sandspit's hermit-crab shell quest end to end:
+the larger shell remains unavailable until requested, quest progress survives
+a reload, the swap cannot reward twice, and the old shell appears in the Den.
 
 ## Conventions
 

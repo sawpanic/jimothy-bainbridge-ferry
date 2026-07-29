@@ -64,7 +64,8 @@ function buildSpit(){
   FIELD('shallow',780,FLOOR-8,190,14);
   P('shallowart',780,FLOOR-9,190,12);
   ENT({kind:'crab',x:840,y:FLOOR-16,w:26,h:16,t:0,home:840,dir:-1});
-  ENT({kind:'hermitCrab',x:960,y:FLOOR-19,w:28,h:19,t:0,home:960,dir:1,range:72,speed:17,shellCol:'#6f6658'});
+  ENT({kind:'hermitCrab',id:'shell-seeker',quest:true,x:960,y:FLOOR-19,w:28,h:19,t:0,
+       home:960,dir:1,range:72,speed:17,shellCol:'#6f6658'});
   P('tidepool',1000,FLOOR-22,120,26,false);
   PICK(1060,FLOOR-30,'shell');
   PICK(1110,FLOOR-34,'clamKeepsake');
@@ -77,6 +78,7 @@ function buildSpit(){
   P('beachgrass',1290,FLOOR-104,120,40,true);
   BRAMBLE(1600,FLOOR,160,88,2);
   SIGN(1240,FLOOR-198,'rabbits · they will bolt if you run');
+  PICK(1320,FLOOR-126,'bigHermitShell');             // appears after the shell-seeker asks
   PICK(1390,FLOOR-124,'glass');
   LOG(1620,FLOOR-34,160,34);
   P('logtangle',1760,FLOOR-52,260,52,false);

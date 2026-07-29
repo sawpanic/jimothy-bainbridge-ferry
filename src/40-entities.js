@@ -153,6 +153,10 @@ function updateEntities(G,dt){
   /* pickups */
   for(const k of LV.pickups){
     if(k.got) continue;
+    if(k.kind==='bigHermitShell'){
+      const stage=DenSave.questStage(HERMIT_SHELL_QUEST);
+      if(stage<1||stage>=2) continue;
+    }
     if(Math.abs(k.x-p.x)>900) continue;
     if(rectHit(p,{x:k.x-9,y:k.y-9,w:26,h:26})){
       k.got=true;
@@ -195,6 +199,12 @@ function updateEntities(G,dt){
         DenSave.unlock('fay-clams'); Sfx.shiny();
         G.banner('three good clam shells for the den',2.3);
         spawnP('star',k.x+4,k.y+4,7,{ry:-88,rx:74,life:0.8,r:3.4});
+      }
+      else if(k.kind==='bigHermitShell'){
+        DenSave.advanceQuest(HERMIT_SHELL_QUEST,2); Sfx.chime();
+        G.banner('a much roomier empty shell',2.3);
+        G.objective='Bring the bigger shell back to the hermit crab.';
+        spawnP('star',k.x+4,k.y+4,8,{ry:-96,rx:86,life:0.9,r:3.8,col:'#d6c29a'});
       }
       else if(k.kind==='apple'){
         G.apples=(G.apples||0)+1; Sfx.snack();
@@ -265,8 +275,37 @@ function updateBeachEntity(G,e,dt,i){
     /* Small tide-line scavengers. They roam rather than chase; Jimothy's
        shadow makes them fold into the shell for a moment, then curiosity wins. */
     const dx=(p.x+p.w/2)-e.x;
+    if(e.quest){
+      const stage=DenSave.questStage(HERMIT_SHELL_QUEST);
+      e.fulfilled=stage>=3;
+      if(e.syncedStage!==stage){
+        e.syncedStage=stage;
+        if(stage===1) G.objective='Find a bigger empty shell nearby.';
+        if(stage===2) G.objective='Bring the bigger shell back to the hermit crab.';
+      }
+      if(stage===0 && Math.abs(dx)<125){
+        DenSave.advanceQuest(HERMIT_SHELL_QUEST,1);
+        e.hide=0; e.askT=2.4;
+        G.say('my shell is too small\u2026',e.x,e.y-42,2.2);
+        G.banner('find the hermit crab a bigger shell',2.6);
+        G.objective='Find a bigger empty shell nearby.';
+        Sfx.chime();
+      } else if(stage===2 && Math.abs(dx)<98){
+        DenSave.advanceQuest(HERMIT_SHELL_QUEST,3);
+        DenSave.unlock('hermit-old-shell');
+        e.fulfilled=true; e.hide=0; e.swapT=1.8;
+        p.lockT=Math.max(p.lockT,1.25); p.vx=0; p.state='idle';
+        G.say('perfect!',e.x,e.y-47,1.8);
+        G.banner('a roomier home \u2014 and the old shell for Jimothy',2.8);
+        G.objective='Follow the spit to the far end.';
+        Sfx.chime();
+        spawnP('heart',e.x,e.y-28,5,{ry:-70,rx:48,life:1.2,r:4});
+      }
+      e.askT=Math.max(0,(e.askT||0)-dt);
+      e.swapT=Math.max(0,(e.swapT||0)-dt);
+    }
     e.hide=Math.max(0,(e.hide||0)-dt);
-    if(Math.abs(dx)<72 && Math.abs((p.y+p.h)-(e.y+e.h))<46) e.hide=Math.max(e.hide,1.15);
+    if(!e.quest && Math.abs(dx)<72 && Math.abs((p.y+p.h)-(e.y+e.h))<46) e.hide=Math.max(e.hide,1.15);
     if(e.hide<=0){
       e.x+=e.dir*(e.speed||18)*dt;
       if(e.x<e.home-(e.range||90)){ e.x=e.home-(e.range||90); e.dir=1; }
@@ -789,6 +828,23 @@ function drawCrab(e,G){
   }
   g.restore();
 }
+function drawHermitShell(g,x,y,scale,col,seed){
+  g.save(); g.translate(x,y); g.scale(scale,scale);
+  g.fillStyle=col||'#8e765c'; g.strokeStyle=C.ink; g.lineWidth=1.7/Math.max(.7,scale);
+  g.beginPath(); g.moveTo(-13,8); g.bezierCurveTo(-19,1,-14,-11,-3,-12);
+  g.bezierCurveTo(10,-13,18,-3,15,6); g.bezierCurveTo(9,14,-5,16,-13,8); g.fill(); g.stroke();
+  g.strokeStyle='#4d443a'; g.lineWidth=1.1/Math.max(.7,scale); g.globalAlpha=.75;
+  g.beginPath(); g.arc(-1,0,9.5,.2,Math.PI*2.2); g.stroke();
+  g.beginPath(); g.arc(-1,0,5.5,.2,Math.PI*2.2); g.stroke();
+  g.beginPath(); g.arc(-1,0,2.2,0,6.3); g.stroke();
+  g.globalAlpha=.25; g.fillStyle='#f0dfbd';
+  const flecks=[[-11,-3],[6,-8],[11,2],[-7,6]];
+  for(let i=0;i<flecks.length;i++){
+    const p=flecks[(i+(seed||0))%flecks.length];
+    g.beginPath(); g.ellipse(p[0],p[1],2.1,1.2,.4,0,6.3); g.fill();
+  }
+  g.globalAlpha=1; g.restore();
+}
 function drawHermitCrab(e,G){
   const g=ctx; g.save(); g.translate(e.x,e.y+e.h);
   const hidden=(e.hide||0)>0;
@@ -808,16 +864,11 @@ function drawHermitCrab(e,G){
     g.beginPath(); g.moveTo(5,-9); g.lineTo(8,-15); g.moveTo(0,-9); g.lineTo(1,-14); g.stroke();
     g.fillStyle=C.ink; g.beginPath(); g.arc(8,-15,1.2,0,6.3); g.fill(); g.beginPath(); g.arc(1,-14,1.2,0,6.3); g.fill();
   }
-  /* a weathered spiral shell, asymmetrical and visibly carried */
-  g.fillStyle=e.shellCol||'#8e765c'; g.strokeStyle=C.ink; g.lineWidth=1.7;
-  g.beginPath(); g.moveTo(-13,-3); g.bezierCurveTo(-19,-10,-14,-22,-3,-23);
-  g.bezierCurveTo(10,-24,18,-14,15,-5); g.bezierCurveTo(9,3,-5,5,-13,-3); g.fill(); g.stroke();
-  g.strokeStyle='#4d443a'; g.lineWidth=1.1; g.globalAlpha=.75;
-  g.beginPath(); g.arc(-1,-11,9.5,.2,Math.PI*2.2); g.stroke();
-  g.beginPath(); g.arc(-1,-11,5.5,.2,Math.PI*2.2); g.stroke();
-  g.beginPath(); g.arc(-1,-11,2.2,0,6.3); g.stroke();
-  g.globalAlpha=.25; g.fillStyle='#f0dfbd';
-  for(const p of [[-11,-14],[6,-19],[11,-9],[-7,-5]]){ g.beginPath(); g.ellipse(p[0],p[1],2.1,1.2,.4,0,6.3); g.fill(); }
+  /* The quest crab starts in a comically cramped shell and visibly grows
+     into the roomy one Jimothy returns. Other hermits use ordinary shells. */
+  const pulse=(e.swapT||0)>0?1+Math.sin((1.8-e.swapT)*15)*.06:1;
+  const shellScale=(e.quest?(e.fulfilled?1.28:.72):1)*pulse;
+  drawHermitShell(g,-1,-11,shellScale,e.fulfilled?'#b79a71':e.shellCol,(e.home|0)%4);
   if(hidden){
     g.globalAlpha=.55; g.strokeStyle=C.ink; g.lineWidth=1;
     g.beginPath(); g.arc(10,-6,3.4,Math.PI*.75,Math.PI*1.55); g.stroke();

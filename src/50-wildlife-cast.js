@@ -1112,6 +1112,10 @@ function drawEntities(G,camx){
 function drawPickups(G,camx){
   for(const k of LV.pickups){
     if(k.got) continue;
+    if(k.kind==='bigHermitShell'){
+      const stage=DenSave.questStage(HERMIT_SHELL_QUEST);
+      if(stage<1||stage>=2) continue;
+    }
     if(k.x<camx-60||k.x>camx+VW+60) continue;
     const bob=Math.sin(G.time*3+k.ph)*3;
     const g=ctx; g.save(); g.translate(k.x+4,k.y+4+bob);
@@ -1175,6 +1179,12 @@ function drawPickups(G,camx){
       g.rotate(Math.sin(G.time*1.25+k.ph)*0.08);
       g.save(); g.globalAlpha=.22; inkEllipse(g,0,2,17,14,3,'#d8c88a',null,0); g.restore();
       g.scale(.43,.43); drawDenClamPail(0,0);
+    } else if(k.kind==='bigHermitShell'){
+      g.rotate(-.12+Math.sin(G.time*1.5+k.ph)*.08);
+      g.save(); g.globalAlpha=.24; inkEllipse(g,0,2,18,18,3,'#d9c29a',null,0); g.restore();
+      drawHermitShell(g,0,0,.78,'#b79a71',2);
+      g.strokeStyle='#fff1bf'; g.globalAlpha=.75; g.lineWidth=1.2;
+      g.beginPath(); g.moveTo(-14,-13); g.lineTo(-10,-17); g.moveTo(14,9); g.lineTo(18,6); g.stroke();
     } else if(k.kind==='apple'){
       g.rotate(Math.sin(G.time*1.4+k.ph)*0.10);
       inkEllipse(g,0,0,6.2,5.6,k.ph*7,'#9aa653',C.ink,1.6);
