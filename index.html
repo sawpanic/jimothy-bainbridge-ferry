@@ -2661,20 +2661,26 @@ addEventListener('blur',()=>{ Input.left=Input.right=Input.down=false; Input.jum
 
 function bindBtn(id,fn){
   const el=document.getElementById(id);
-  let held=false;
-  const on=e=>{ e.preventDefault(); if(el.setPointerCapture&&e.pointerId!==undefined){ try{el.setPointerCapture(e.pointerId);}catch(_){} }
-    held=true; el.classList.add('press'); fn(true); Input.anyPressed=true; Input.touch=true; showPad(); };
+  const pointers=new Set();
+  const on=e=>{ e.preventDefault();
+    if(pointers.has(e.pointerId)) return;
+    pointers.add(e.pointerId);
+    if(el.setPointerCapture&&e.pointerId!==undefined){ try{el.setPointerCapture(e.pointerId);}catch(_){} }
+    if(pointers.size===1){ el.classList.add('press'); fn(true); }
+    Input.anyPressed=true; Input.touch=true; showPad(); };
   /* no preventDefault here: this also runs as a passive window listener */
-  const off=()=>{ if(!held) return; held=false; el.classList.remove('press'); fn(false); };
+  const off=e=>{ if(!e||!pointers.delete(e.pointerId)) return;
+    if(pointers.size===0){ el.classList.remove('press'); fn(false); } };
+  const offAll=()=>{ if(!pointers.size) return; pointers.clear(); el.classList.remove('press'); fn(false); };
   el.addEventListener('pointerdown',on,{passive:false});
   el.addEventListener('pointerup',off,{passive:false});
   el.addEventListener('pointercancel',off,{passive:false});
   el.addEventListener('lostpointercapture',off);
-  /* a finger that slides off the button, or a gesture the OS steals, must not
-     leave Jimothy running forever */
+  /* Window fallback is pointer-specific: lifting HOP must not release a
+     different finger that is still holding a direction. */
   addEventListener('pointerup',off,{passive:true});
   addEventListener('pointercancel',off,{passive:true});
-  addEventListener('blur',()=>off());
+  addEventListener('blur',offAll);
 }
 bindBtn('bL',v=>{ Input.left=v; if(v) Input.navL=true; });
 bindBtn('bR',v=>{ Input.right=v; if(v) Input.navR=true; });
@@ -2770,6 +2776,7 @@ function drawParts(){
     ctx.restore();
   }
 }
+
 /* ============================================================
    THE LEVEL — Seattle ➜ Bainbridge, one ferry crossing
    ============================================================ */
