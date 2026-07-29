@@ -359,20 +359,20 @@ function fit(){
   const portrait=availH>availW*1.02;
   const gap=Math.max(9,Math.round(Math.min(availW,availH)*0.034));
   const B  =Math.round(clamp(Math.min(availW,availH)*(portrait?0.19:0.170),52,96));
-  const BJ =Math.round(clamp(B*1.30,88,112));
-  const zoneW=Math.round(clamp(availW*(portrait?0.48:0.30),170,260));
-  const zoneH=Math.round(clamp(BJ*1.08,92,122));
+  const BJ =Math.round(clamp(Math.min(availW,availH)*0.20,76,86));
+  const stickD=Math.round(clamp(Math.min(availW,availH)*0.29,104,116));
   const place=(id,l,t,w,h,fs)=>{
     const e=document.getElementById(id);
     e.style.left=Math.round(l)+'px'; e.style.top=Math.round(t)+'px';
     e.style.width=Math.round(w)+'px'; e.style.height=Math.round(h)+'px';
     e.style.fontSize=Math.round(fs)+'px';
   };
-  /* The left thumb gets one forgiving floating movement zone. The right
-     thumb owns HOP alone, so charging never competes with crouch or steering. */
-  const rowBottom=availH-si.b-gap*1.25;
-  place('moveZone',si.l+gap,rowBottom-zoneH,zoneW,zoneH,Math.max(18,B*0.31));
-  place('bJ',availW-si.r-gap-BJ,rowBottom-BJ,BJ,BJ,BJ*0.20);
+  /* Like the Gazit controls, the stick is invisible until the thumb lands.
+     Only its diameter is fitted here; the touch itself supplies left/top. */
+  const stick=document.getElementById('moveZone');
+  stick.style.width=stickD+'px'; stick.style.height=stickD+'px';
+  const rowBottom=availH-si.b-Math.max(16,gap);
+  place('bJ',availW-si.r-Math.max(14,gap)-BJ,rowBottom-BJ,BJ,BJ,clamp(BJ*0.14,11,13));
   place('mute', availW-si.r-10-Math.max(34,B*0.46), si.t+10,
         Math.max(34,B*0.46), Math.max(34,B*0.46), Math.max(15,B*0.20));
 

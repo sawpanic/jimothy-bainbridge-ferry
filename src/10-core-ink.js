@@ -2639,9 +2639,10 @@ function bindBtn(id,fn){
 }
 bindBtn('bJ',v=>{ if(v&&!Input.jumpHeld) Input.jumpPressed=true; Input.jumpHeld=v; });
 
-/* A forgiving floating DIGITAL thumb zone. The first touch becomes neutral;
-   sliding from that anchor chooses left/right and down without altering the
-   game's digital movement physics. The right thumb is now reserved for HOP. */
+/* Gazit-style floating DIGITAL stick: the left half of the game is the touch
+   target, but no chrome is visible until a thumb lands. The ring appears
+   beneath that thumb; displacement still feeds the same digital booleans as
+   the keyboard, so the movement model itself does not change. */
 function bindMoveZone(){
   const el=document.getElementById('moveZone');
   const knob=document.getElementById('moveKnob');
@@ -2652,35 +2653,35 @@ function bindMoveZone(){
     if(left&&!wasLeft) Input.navL=true;
     if(right&&!wasRight) Input.navR=true;
     wasLeft=left; wasRight=right;
-    el.classList.toggle('dir-left',left);
-    el.classList.toggle('dir-right',right);
-    el.classList.toggle('dir-down',down);
   };
   const move=e=>{
     if(activeId===null || (e.pointerId!==undefined&&e.pointerId!==activeId)) return;
     e.preventDefault();
     const r=el.getBoundingClientRect();
     const dx=e.clientX-originX, dy=e.clientY-originY;
-    const deadX=Math.max(12,r.width*0.07);
-    const deadDown=Math.max(18,r.height*0.18);
+    const deadX=Math.max(12,r.width*0.105);
+    const deadDown=Math.max(18,r.height*0.16);
     const left=dx<-deadX, right=dx>deadX, down=dy>deadDown;
     setState(left,right,down);
-    const reachX=Math.min(42,r.width*0.22), reachY=Math.min(34,r.height*0.30);
-    knob.style.left=clamp(originX-r.left+dx,-4,r.width+4)+'px';
-    knob.style.top=clamp(originY-r.top+dy,-4,r.height+4)+'px';
-    const kx=clamp(dx,-reachX,reachX), ky=clamp(dy,-reachY,reachY);
-    knob.style.transform=`translate(calc(-50% + ${kx-dx}px),calc(-50% + ${ky-dy}px))`;
+    const reach=r.width*0.455;
+    const d=Math.hypot(dx,dy);
+    const scale=d>reach?reach/d:1;
+    knob.style.transform=`translate(-50%,-50%) translate(${(dx*scale).toFixed(1)}px,${(dy*scale).toFixed(1)}px)`;
   };
   const on=e=>{
-    e.preventDefault();
     if(activeId!==null) return;
-    const r=el.getBoundingClientRect();
-    activeId=(e.pointerId!==undefined)?e.pointerId:'mouse';
+    const touchLike=e.pointerType==='touch'||e.pointerType==='pen'||matchMedia('(pointer:coarse)').matches;
+    if(!touchLike || typeof G==='undefined' || G.state!=='playing') return;
+    if(e.clientX>=window.innerWidth*0.46) return;
+    const target=e.target;
+    if(target&&target.closest&&target.closest('#bJ,#mute')) return;
+    e.preventDefault();
+    activeId=(e.pointerId!==undefined)?e.pointerId:'touch';
     originX=e.clientX; originY=e.clientY;
-    knob.style.left=(originX-r.left)+'px'; knob.style.top=(originY-r.top)+'px';
+    el.style.left=originX+'px'; el.style.top=originY+'px';
     knob.style.transform='translate(-50%,-50%)';
     el.classList.add('active');
-    if(el.setPointerCapture&&e.pointerId!==undefined){ try{el.setPointerCapture(e.pointerId);}catch(_){} }
+    if(target&&target.setPointerCapture&&e.pointerId!==undefined){ try{target.setPointerCapture(e.pointerId);}catch(_){} }
     setState(false,false,false);
     Input.anyPressed=true; Input.touch=true; showPad();
   };
@@ -2689,15 +2690,13 @@ function bindMoveZone(){
     if(e&&e.pointerId!==undefined&&e.pointerId!==activeId) return;
     activeId=null; setState(false,false,false);
     el.classList.remove('active');
-    knob.style.left='50%'; knob.style.top='50%'; knob.style.transform='translate(-50%,-50%)';
+    knob.style.transform='translate(-50%,-50%)';
   };
-  el.addEventListener('pointerdown',on,{passive:false});
-  el.addEventListener('pointermove',move,{passive:false});
-  el.addEventListener('pointerup',off,{passive:false});
-  el.addEventListener('pointercancel',off,{passive:false});
-  el.addEventListener('lostpointercapture',off);
+  addEventListener('pointerdown',on,{passive:false});
+  addEventListener('pointermove',move,{passive:false});
   addEventListener('pointerup',off,{passive:true});
   addEventListener('pointercancel',off,{passive:true});
+  cv.addEventListener('lostpointercapture',off);
   addEventListener('blur',()=>off());
   addEventListener('pagehide',()=>off());
   document.addEventListener('visibilitychange',()=>{ if(document.hidden) off(); });

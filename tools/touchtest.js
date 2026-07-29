@@ -14,28 +14,28 @@ const path = require('path');
       clientX: x, clientY: y, buttons: type === 'pointerdown' || type === 'pointermove' ? 1 : 0
     }));
     const zone = document.getElementById('moveZone'), hop = document.getElementById('bJ');
-    const zr = zone.getBoundingClientRect(), hr = hop.getBoundingClientRect();
-    const zx = zr.left + zr.width / 2, zy = zr.top + zr.height / 2;
+    const hr = hop.getBoundingClientRect();
+    const zx = 150, zy = innerHeight - 96;
     const hx = hr.left + hr.width / 2, hy = hr.top + hr.height / 2;
     const log = [], snap = label => log.push([label, Input.left, Input.right, Input.down, Input.jumpHeld]);
 
-    fire(zone, 'pointerdown', 11, zx, zy);
-    fire(zone, 'pointermove', 11, zx + 64, zy);
+    fire(window, 'pointerdown', 11, zx, zy);
+    fire(window, 'pointermove', 11, zx + 64, zy);
     snap('hold right');
     fire(hop, 'pointerdown', 22, hx, hy);
     snap('hop down + right');
     fire(hop, 'pointerup', 22, hx, hy);
     window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 22, bubbles: true }));
     snap('hop up, right stays');
-    fire(zone, 'pointermove', 11, zx - 64, zy);
+    fire(window, 'pointermove', 11, zx - 64, zy);
     snap('cross to left');
-    fire(zone, 'pointermove', 11, zx - 64, zy + 48);
+    fire(window, 'pointermove', 11, zx - 64, zy + 48);
     snap('left + down');
-    fire(zone, 'pointercancel', 11, zx - 64, zy + 48);
+    fire(window, 'pointercancel', 11, zx - 64, zy + 48);
     snap('movement cancel clears');
 
-    fire(zone, 'pointerdown', 31, zx, zy);
-    fire(zone, 'pointermove', 31, zx + 64, zy);
+    fire(window, 'pointerdown', 31, zx, zy);
+    fire(window, 'pointermove', 31, zx + 64, zy);
     fire(hop, 'pointerdown', 32, hx, hy);
     window.dispatchEvent(new Event('pagehide'));
     snap('pagehide clears all');

@@ -7,9 +7,9 @@ Ships as a single self-contained HTML file.
 **Play online:** https://sawpanic.github.io/jimothy-bainbridge-ferry/
 
 **Play:** open `dist/jimothy.html` in any browser (works from `file://`).
-Phone: full-screen with a floating left-thumb movement zone and dedicated HOP
-button. Slide left/right to scurry, slide down to loaf or belly-slide, and hold
-HOP to charge while steering with the other thumb.
+Phone: touch anywhere on the left side and a small floating stick appears under
+your thumb. Slide left/right to scurry or down to loaf and belly-slide; the
+compact HOP button stays under the other thumb and shows the current charge.
 
 ## Repo layout
 
