@@ -313,6 +313,7 @@ function frame(now){
      clearing on those frames ate real key presses and screen taps. */
   if(steps>0){ Input.jumpPressed=false; Input.anyPressed=false; Input.click=false; Input.navL=false; Input.navR=false; }
   render();
+  syncTouchUI();
 }
 
 /* ---------- boot / layout ----------
@@ -358,21 +359,20 @@ function fit(){
   const portrait=availH>availW*1.02;
   const gap=Math.max(9,Math.round(Math.min(availW,availH)*0.034));
   const B  =Math.round(clamp(Math.min(availW,availH)*(portrait?0.19:0.170),52,96));
-  const BJ =Math.round(B*1.18);
+  const BJ =Math.round(clamp(B*1.30,88,112));
+  const zoneW=Math.round(clamp(availW*(portrait?0.48:0.30),170,260));
+  const zoneH=Math.round(clamp(BJ*1.08,92,122));
   const place=(id,l,t,w,h,fs)=>{
     const e=document.getElementById(id);
     e.style.left=Math.round(l)+'px'; e.style.top=Math.round(t)+'px';
     e.style.width=Math.round(w)+'px'; e.style.height=Math.round(h)+'px';
     e.style.fontSize=Math.round(fs)+'px';
   };
-  /* thumbs: movement on the left, drop + HOP on the right, floating over
-     the game just above the home indicator */
-  const rowY=availH-si.b-gap*1.4-BJ;
-  const midY=rowY+(BJ-B)/2;
-  place('bL', si.l+gap,                     midY, B, B, B*0.36);
-  place('bR', si.l+gap+B+gap*0.6,           midY, B, B, B*0.36);
-  place('bJ', availW-si.r-gap-BJ,           rowY, BJ,BJ,BJ*0.20);
-  place('bD', availW-si.r-gap-BJ-gap*0.6-B, midY, B, B, B*0.36);
+  /* The left thumb gets one forgiving floating movement zone. The right
+     thumb owns HOP alone, so charging never competes with crouch or steering. */
+  const rowBottom=availH-si.b-gap*1.25;
+  place('moveZone',si.l+gap,rowBottom-zoneH,zoneW,zoneH,Math.max(18,B*0.31));
+  place('bJ',availW-si.r-gap-BJ,rowBottom-BJ,BJ,BJ,BJ*0.20);
   place('mute', availW-si.r-10-Math.max(34,B*0.46), si.t+10,
         Math.max(34,B*0.46), Math.max(34,B*0.46), Math.max(15,B*0.20));
 

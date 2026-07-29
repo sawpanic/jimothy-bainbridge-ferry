@@ -2599,7 +2599,14 @@ addEventListener('keyup',e=>{
   const k=keymap[e.code];
   if(k){ e.preventDefault(); if(k==='jump') Input.jumpHeld=false; else Input[k]=false; }
 },{passive:false});
-addEventListener('blur',()=>{ Input.left=Input.right=Input.down=false; Input.jumpHeld=false; });
+function clearHeldInput(){
+  Input.left=Input.right=Input.down=false;
+  Input.jumpHeld=Input.jumpPressed=false;
+  Input.navL=Input.navR=false;
+}
+addEventListener('blur',clearHeldInput);
+addEventListener('pagehide',clearHeldInput);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) clearHeldInput(); });
 
 function bindBtn(id,fn){
   const el=document.getElementById(id);
@@ -2609,6 +2616,7 @@ function bindBtn(id,fn){
      button only lets go when ITS OWN pointer ends (or the window blurs). */
   let activeId=null;
   const on=e=>{ e.preventDefault();
+    if(activeId!==null) return;
     if(el.setPointerCapture&&e.pointerId!==undefined){ try{el.setPointerCapture(e.pointerId);}catch(_){} }
     activeId=(e.pointerId!==undefined)?e.pointerId:'mouse';
     el.classList.add('press'); fn(true); Input.anyPressed=true; Input.touch=true; showPad(); };
@@ -2626,11 +2634,91 @@ function bindBtn(id,fn){
   addEventListener('pointerup',off,{passive:true});
   addEventListener('pointercancel',off,{passive:true});
   addEventListener('blur',()=>off());
+  addEventListener('pagehide',()=>off());
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) off(); });
 }
-bindBtn('bL',v=>{ Input.left=v; if(v) Input.navL=true; });
-bindBtn('bR',v=>{ Input.right=v; if(v) Input.navR=true; });
-bindBtn('bD',v=>Input.down=v);
 bindBtn('bJ',v=>{ if(v&&!Input.jumpHeld) Input.jumpPressed=true; Input.jumpHeld=v; });
+
+/* A forgiving floating DIGITAL thumb zone. The first touch becomes neutral;
+   sliding from that anchor chooses left/right and down without altering the
+   game's digital movement physics. The right thumb is now reserved for HOP. */
+function bindMoveZone(){
+  const el=document.getElementById('moveZone');
+  const knob=document.getElementById('moveKnob');
+  let activeId=null, originX=0, originY=0;
+  let wasLeft=false, wasRight=false;
+  const setState=(left,right,down)=>{
+    Input.left=left; Input.right=right; Input.down=down;
+    if(left&&!wasLeft) Input.navL=true;
+    if(right&&!wasRight) Input.navR=true;
+    wasLeft=left; wasRight=right;
+    el.classList.toggle('dir-left',left);
+    el.classList.toggle('dir-right',right);
+    el.classList.toggle('dir-down',down);
+  };
+  const move=e=>{
+    if(activeId===null || (e.pointerId!==undefined&&e.pointerId!==activeId)) return;
+    e.preventDefault();
+    const r=el.getBoundingClientRect();
+    const dx=e.clientX-originX, dy=e.clientY-originY;
+    const deadX=Math.max(12,r.width*0.07);
+    const deadDown=Math.max(18,r.height*0.18);
+    const left=dx<-deadX, right=dx>deadX, down=dy>deadDown;
+    setState(left,right,down);
+    const reachX=Math.min(42,r.width*0.22), reachY=Math.min(34,r.height*0.30);
+    knob.style.left=clamp(originX-r.left+dx,-4,r.width+4)+'px';
+    knob.style.top=clamp(originY-r.top+dy,-4,r.height+4)+'px';
+    const kx=clamp(dx,-reachX,reachX), ky=clamp(dy,-reachY,reachY);
+    knob.style.transform=`translate(calc(-50% + ${kx-dx}px),calc(-50% + ${ky-dy}px))`;
+  };
+  const on=e=>{
+    e.preventDefault();
+    if(activeId!==null) return;
+    const r=el.getBoundingClientRect();
+    activeId=(e.pointerId!==undefined)?e.pointerId:'mouse';
+    originX=e.clientX; originY=e.clientY;
+    knob.style.left=(originX-r.left)+'px'; knob.style.top=(originY-r.top)+'px';
+    knob.style.transform='translate(-50%,-50%)';
+    el.classList.add('active');
+    if(el.setPointerCapture&&e.pointerId!==undefined){ try{el.setPointerCapture(e.pointerId);}catch(_){} }
+    setState(false,false,false);
+    Input.anyPressed=true; Input.touch=true; showPad();
+  };
+  const off=e=>{
+    if(activeId===null) return;
+    if(e&&e.pointerId!==undefined&&e.pointerId!==activeId) return;
+    activeId=null; setState(false,false,false);
+    el.classList.remove('active');
+    knob.style.left='50%'; knob.style.top='50%'; knob.style.transform='translate(-50%,-50%)';
+  };
+  el.addEventListener('pointerdown',on,{passive:false});
+  el.addEventListener('pointermove',move,{passive:false});
+  el.addEventListener('pointerup',off,{passive:false});
+  el.addEventListener('pointercancel',off,{passive:false});
+  el.addEventListener('lostpointercapture',off);
+  addEventListener('pointerup',off,{passive:true});
+  addEventListener('pointercancel',off,{passive:true});
+  addEventListener('blur',()=>off());
+  addEventListener('pagehide',()=>off());
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) off(); });
+}
+bindMoveZone();
+
+let lastChargeAngle=-1;
+function syncTouchUI(){
+  if(!padShown) return;
+  const pad=document.getElementById('pad');
+  const gameplay=(typeof G!=='undefined'&&G.state==='playing');
+  pad.classList.toggle('gameplay',gameplay);
+  const p=(typeof G!=='undefined'&&G.p)?G.p:null;
+  const charge=gameplay&&p&&p.charging?clamp(p.chargeT/CHARGE_MAX,0,1):0;
+  const angle=Math.round(charge*360);
+  if(angle===lastChargeAngle) return;
+  lastChargeAngle=angle;
+  const hop=document.getElementById('bJ');
+  hop.style.setProperty('--charge-angle',angle+'deg');
+  hop.classList.toggle('ready',angle>=354);
+}
 var booted=false;          /* set true once fit() is safe to call */
 let padShown=false;
 function showPad(){

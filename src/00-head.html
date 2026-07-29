@@ -28,14 +28,34 @@
   /* touch controls — OVERLAID on the game. Every position is set from fit()
      so they follow the safe-area insets and whichever way the phone is held */
   #pad{position:fixed;inset:0;pointer-events:none;display:none;z-index:4}
-  #pad.on{display:block}
+  #pad.on.gameplay{display:block}
   .btn{position:absolute;pointer-events:auto;display:flex;align-items:center;justify-content:center;
     border-radius:50%;background:rgba(244,236,220,.17);border:2px solid rgba(40,36,30,.30);
     color:rgba(43,39,35,.85);font-weight:700;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
     transition:transform .06s ease, background .06s ease;font-family:inherit;
     touch-action:none;user-select:none}
   .btn.press{background:rgba(244,236,220,.55);transform:scale(.93)}
-  #bJ{letter-spacing:.5px}
+  #moveZone{position:absolute;pointer-events:auto;overflow:hidden;border-radius:34px;
+    background:rgba(244,236,220,.13);border:2px solid rgba(40,36,30,.24);
+    -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+    touch-action:none;user-select:none;transition:background .08s ease,border-color .08s ease}
+  #moveZone.active{background:rgba(244,236,220,.25);border-color:rgba(40,36,30,.42)}
+  #moveGuide{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-around;
+    padding:0 12%;color:rgba(43,39,35,.48);font-weight:700;pointer-events:none}
+  #moveGuide span{transition:color .06s ease,transform .06s ease}
+  #moveZone.dir-left #moveLeft,#moveZone.dir-right #moveRight,#moveZone.dir-down #moveDown{
+    color:rgba(43,39,35,.95);transform:scale(1.18)}
+  #moveKnob{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;border-radius:50%;
+    transform:translate(-50%,-50%);background:rgba(244,236,220,.36);
+    border:2px solid rgba(40,36,30,.38);box-shadow:0 3px 10px rgba(32,27,23,.16);
+    opacity:.58;pointer-events:none;transition:opacity .06s ease}
+  #moveZone.active #moveKnob{opacity:.94}
+  #bJ{--charge-angle:0deg;letter-spacing:.5px;overflow:visible}
+  #bJ::before{content:"";position:absolute;inset:-7px;border-radius:50%;pointer-events:none;
+    background:conic-gradient(rgba(189,125,92,.92) var(--charge-angle),rgba(43,39,35,.10) 0);
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
+    mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
+  #bJ.ready::before{filter:drop-shadow(0 0 5px rgba(223,169,100,.9))}
   #mute{position:fixed;pointer-events:auto;border-radius:50%;
     background:rgba(244,236,220,.28);border:1px solid rgba(40,36,30,.4);
     color:#2b2723;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:6;
@@ -46,9 +66,10 @@
 <div id="safe"></div>
 <div id="wrap"><canvas id="c" width="960" height="540"></canvas></div>
 <div id="pad">
-  <div class="btn" id="bL">◀</div>
-  <div class="btn" id="bR">▶</div>
-  <div class="btn" id="bD">▼</div>
+  <div id="moveZone">
+    <div id="moveGuide"><span id="moveLeft">◀</span><span id="moveDown">▼</span><span id="moveRight">▶</span></div>
+    <div id="moveKnob"></div>
+  </div>
   <div class="btn" id="bJ">HOP</div>
 </div>
 <div id="mute">♪</div>

@@ -30,14 +30,34 @@
   /* touch controls — OVERLAID on the game. Every position is set from fit()
      so they follow the safe-area insets and whichever way the phone is held */
   #pad{position:fixed;inset:0;pointer-events:none;display:none;z-index:4}
-  #pad.on{display:block}
+  #pad.on.gameplay{display:block}
   .btn{position:absolute;pointer-events:auto;display:flex;align-items:center;justify-content:center;
     border-radius:50%;background:rgba(244,236,220,.17);border:2px solid rgba(40,36,30,.30);
     color:rgba(43,39,35,.85);font-weight:700;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
     transition:transform .06s ease, background .06s ease;font-family:inherit;
     touch-action:none;user-select:none}
   .btn.press{background:rgba(244,236,220,.55);transform:scale(.93)}
-  #bJ{letter-spacing:.5px}
+  #moveZone{position:absolute;pointer-events:auto;overflow:hidden;border-radius:34px;
+    background:rgba(244,236,220,.13);border:2px solid rgba(40,36,30,.24);
+    -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+    touch-action:none;user-select:none;transition:background .08s ease,border-color .08s ease}
+  #moveZone.active{background:rgba(244,236,220,.25);border-color:rgba(40,36,30,.42)}
+  #moveGuide{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-around;
+    padding:0 12%;color:rgba(43,39,35,.48);font-weight:700;pointer-events:none}
+  #moveGuide span{transition:color .06s ease,transform .06s ease}
+  #moveZone.dir-left #moveLeft,#moveZone.dir-right #moveRight,#moveZone.dir-down #moveDown{
+    color:rgba(43,39,35,.95);transform:scale(1.18)}
+  #moveKnob{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;border-radius:50%;
+    transform:translate(-50%,-50%);background:rgba(244,236,220,.36);
+    border:2px solid rgba(40,36,30,.38);box-shadow:0 3px 10px rgba(32,27,23,.16);
+    opacity:.58;pointer-events:none;transition:opacity .06s ease}
+  #moveZone.active #moveKnob{opacity:.94}
+  #bJ{--charge-angle:0deg;letter-spacing:.5px;overflow:visible}
+  #bJ::before{content:"";position:absolute;inset:-7px;border-radius:50%;pointer-events:none;
+    background:conic-gradient(rgba(189,125,92,.92) var(--charge-angle),rgba(43,39,35,.10) 0);
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
+    mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
+  #bJ.ready::before{filter:drop-shadow(0 0 5px rgba(223,169,100,.9))}
   #mute{position:fixed;pointer-events:auto;border-radius:50%;
     background:rgba(244,236,220,.28);border:1px solid rgba(40,36,30,.4);
     color:#2b2723;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:6;
@@ -48,13 +68,15 @@
 <div id="safe"></div>
 <div id="wrap"><canvas id="c" width="960" height="540"></canvas></div>
 <div id="pad">
-  <div class="btn" id="bL">◀</div>
-  <div class="btn" id="bR">▶</div>
-  <div class="btn" id="bD">▼</div>
+  <div id="moveZone">
+    <div id="moveGuide"><span id="moveLeft">◀</span><span id="moveDown">▼</span><span id="moveRight">▶</span></div>
+    <div id="moveKnob"></div>
+  </div>
   <div class="btn" id="bJ">HOP</div>
 </div>
 <div id="mute">♪</div>
 <script>
+
 "use strict";
 /* ============================================================
    JIMOTHY — core: math, ink rendering, sprites, audio, input
@@ -2657,7 +2679,14 @@ addEventListener('keyup',e=>{
   const k=keymap[e.code];
   if(k){ e.preventDefault(); if(k==='jump') Input.jumpHeld=false; else Input[k]=false; }
 },{passive:false});
-addEventListener('blur',()=>{ Input.left=Input.right=Input.down=false; Input.jumpHeld=false; });
+function clearHeldInput(){
+  Input.left=Input.right=Input.down=false;
+  Input.jumpHeld=Input.jumpPressed=false;
+  Input.navL=Input.navR=false;
+}
+addEventListener('blur',clearHeldInput);
+addEventListener('pagehide',clearHeldInput);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) clearHeldInput(); });
 
 function bindBtn(id,fn){
   const el=document.getElementById(id);
@@ -2667,6 +2696,7 @@ function bindBtn(id,fn){
      button only lets go when ITS OWN pointer ends (or the window blurs). */
   let activeId=null;
   const on=e=>{ e.preventDefault();
+    if(activeId!==null) return;
     if(el.setPointerCapture&&e.pointerId!==undefined){ try{el.setPointerCapture(e.pointerId);}catch(_){} }
     activeId=(e.pointerId!==undefined)?e.pointerId:'mouse';
     el.classList.add('press'); fn(true); Input.anyPressed=true; Input.touch=true; showPad(); };
@@ -2684,11 +2714,91 @@ function bindBtn(id,fn){
   addEventListener('pointerup',off,{passive:true});
   addEventListener('pointercancel',off,{passive:true});
   addEventListener('blur',()=>off());
+  addEventListener('pagehide',()=>off());
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) off(); });
 }
-bindBtn('bL',v=>{ Input.left=v; if(v) Input.navL=true; });
-bindBtn('bR',v=>{ Input.right=v; if(v) Input.navR=true; });
-bindBtn('bD',v=>Input.down=v);
 bindBtn('bJ',v=>{ if(v&&!Input.jumpHeld) Input.jumpPressed=true; Input.jumpHeld=v; });
+
+/* A forgiving floating DIGITAL thumb zone. The first touch becomes neutral;
+   sliding from that anchor chooses left/right and down without altering the
+   game's digital movement physics. The right thumb is now reserved for HOP. */
+function bindMoveZone(){
+  const el=document.getElementById('moveZone');
+  const knob=document.getElementById('moveKnob');
+  let activeId=null, originX=0, originY=0;
+  let wasLeft=false, wasRight=false;
+  const setState=(left,right,down)=>{
+    Input.left=left; Input.right=right; Input.down=down;
+    if(left&&!wasLeft) Input.navL=true;
+    if(right&&!wasRight) Input.navR=true;
+    wasLeft=left; wasRight=right;
+    el.classList.toggle('dir-left',left);
+    el.classList.toggle('dir-right',right);
+    el.classList.toggle('dir-down',down);
+  };
+  const move=e=>{
+    if(activeId===null || (e.pointerId!==undefined&&e.pointerId!==activeId)) return;
+    e.preventDefault();
+    const r=el.getBoundingClientRect();
+    const dx=e.clientX-originX, dy=e.clientY-originY;
+    const deadX=Math.max(12,r.width*0.07);
+    const deadDown=Math.max(18,r.height*0.18);
+    const left=dx<-deadX, right=dx>deadX, down=dy>deadDown;
+    setState(left,right,down);
+    const reachX=Math.min(42,r.width*0.22), reachY=Math.min(34,r.height*0.30);
+    knob.style.left=clamp(originX-r.left+dx,-4,r.width+4)+'px';
+    knob.style.top=clamp(originY-r.top+dy,-4,r.height+4)+'px';
+    const kx=clamp(dx,-reachX,reachX), ky=clamp(dy,-reachY,reachY);
+    knob.style.transform=`translate(calc(-50% + ${kx-dx}px),calc(-50% + ${ky-dy}px))`;
+  };
+  const on=e=>{
+    e.preventDefault();
+    if(activeId!==null) return;
+    const r=el.getBoundingClientRect();
+    activeId=(e.pointerId!==undefined)?e.pointerId:'mouse';
+    originX=e.clientX; originY=e.clientY;
+    knob.style.left=(originX-r.left)+'px'; knob.style.top=(originY-r.top)+'px';
+    knob.style.transform='translate(-50%,-50%)';
+    el.classList.add('active');
+    if(el.setPointerCapture&&e.pointerId!==undefined){ try{el.setPointerCapture(e.pointerId);}catch(_){} }
+    setState(false,false,false);
+    Input.anyPressed=true; Input.touch=true; showPad();
+  };
+  const off=e=>{
+    if(activeId===null) return;
+    if(e&&e.pointerId!==undefined&&e.pointerId!==activeId) return;
+    activeId=null; setState(false,false,false);
+    el.classList.remove('active');
+    knob.style.left='50%'; knob.style.top='50%'; knob.style.transform='translate(-50%,-50%)';
+  };
+  el.addEventListener('pointerdown',on,{passive:false});
+  el.addEventListener('pointermove',move,{passive:false});
+  el.addEventListener('pointerup',off,{passive:false});
+  el.addEventListener('pointercancel',off,{passive:false});
+  el.addEventListener('lostpointercapture',off);
+  addEventListener('pointerup',off,{passive:true});
+  addEventListener('pointercancel',off,{passive:true});
+  addEventListener('blur',()=>off());
+  addEventListener('pagehide',()=>off());
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) off(); });
+}
+bindMoveZone();
+
+let lastChargeAngle=-1;
+function syncTouchUI(){
+  if(!padShown) return;
+  const pad=document.getElementById('pad');
+  const gameplay=(typeof G!=='undefined'&&G.state==='playing');
+  pad.classList.toggle('gameplay',gameplay);
+  const p=(typeof G!=='undefined'&&G.p)?G.p:null;
+  const charge=gameplay&&p&&p.charging?clamp(p.chargeT/CHARGE_MAX,0,1):0;
+  const angle=Math.round(charge*360);
+  if(angle===lastChargeAngle) return;
+  lastChargeAngle=angle;
+  const hop=document.getElementById('bJ');
+  hop.style.setProperty('--charge-angle',angle+'deg');
+  hop.classList.toggle('ready',angle>=354);
+}
 var booted=false;          /* set true once fit() is safe to call */
 let padShown=false;
 function showPad(){
@@ -2779,6 +2889,7 @@ function drawParts(){
     ctx.restore();
   }
 }
+
 /* ============================================================
    THE LEVEL — Seattle ➜ Bainbridge, one ferry crossing
    ============================================================ */
@@ -9081,6 +9192,7 @@ function frame(now){
      clearing on those frames ate real key presses and screen taps. */
   if(steps>0){ Input.jumpPressed=false; Input.anyPressed=false; Input.click=false; Input.navL=false; Input.navR=false; }
   render();
+  syncTouchUI();
 }
 
 /* ---------- boot / layout ----------
@@ -9126,21 +9238,20 @@ function fit(){
   const portrait=availH>availW*1.02;
   const gap=Math.max(9,Math.round(Math.min(availW,availH)*0.034));
   const B  =Math.round(clamp(Math.min(availW,availH)*(portrait?0.19:0.170),52,96));
-  const BJ =Math.round(B*1.18);
+  const BJ =Math.round(clamp(B*1.30,88,112));
+  const zoneW=Math.round(clamp(availW*(portrait?0.48:0.30),170,260));
+  const zoneH=Math.round(clamp(BJ*1.08,92,122));
   const place=(id,l,t,w,h,fs)=>{
     const e=document.getElementById(id);
     e.style.left=Math.round(l)+'px'; e.style.top=Math.round(t)+'px';
     e.style.width=Math.round(w)+'px'; e.style.height=Math.round(h)+'px';
     e.style.fontSize=Math.round(fs)+'px';
   };
-  /* thumbs: movement on the left, drop + HOP on the right, floating over
-     the game just above the home indicator */
-  const rowY=availH-si.b-gap*1.4-BJ;
-  const midY=rowY+(BJ-B)/2;
-  place('bL', si.l+gap,                     midY, B, B, B*0.36);
-  place('bR', si.l+gap+B+gap*0.6,           midY, B, B, B*0.36);
-  place('bJ', availW-si.r-gap-BJ,           rowY, BJ,BJ,BJ*0.20);
-  place('bD', availW-si.r-gap-BJ-gap*0.6-B, midY, B, B, B*0.36);
+  /* The left thumb gets one forgiving floating movement zone. The right
+     thumb owns HOP alone, so charging never competes with crouch or steering. */
+  const rowBottom=availH-si.b-gap*1.25;
+  place('moveZone',si.l+gap,rowBottom-zoneH,zoneW,zoneH,Math.max(18,B*0.31));
+  place('bJ',availW-si.r-gap-BJ,rowBottom-BJ,BJ,BJ,BJ*0.20);
   place('mute', availW-si.r-10-Math.max(34,B*0.46), si.t+10,
         Math.max(34,B*0.46), Math.max(34,B*0.46), Math.max(15,B*0.20));
 
@@ -9168,6 +9279,7 @@ resetGame(1);
 G.state='menu';
 syncMute();
 requestAnimationFrame(frame);
+
 </script>
 </body>
 </html>
