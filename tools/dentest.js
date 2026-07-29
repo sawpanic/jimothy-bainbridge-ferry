@@ -6,6 +6,7 @@ const path = require('path');
 const fs = require('fs');
 
 const file=process.argv[2]||'dist/jimothy.html';
+const target=/^https?:\/\//i.test(file)?file:'file://'+path.resolve(file);
 const outdir=process.argv[3]||'shots/den';
 fs.mkdirSync(outdir,{recursive:true});
 
@@ -24,7 +25,7 @@ fs.mkdirSync(outdir,{recursive:true});
     const page=await context.newPage();
     const errors=[];
     page.on('pageerror',e=>errors.push(String(e)));
-    await page.goto('file://'+path.resolve(file));
+    await page.goto(target);
     await page.waitForTimeout(300);
     await page.evaluate(()=>{ localStorage.removeItem(DEN_STORAGE_KEY); DenSave.data=denDefaults(); });
     await page.reload();
