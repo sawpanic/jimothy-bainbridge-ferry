@@ -64,8 +64,10 @@ function buildSpit(){
   FIELD('shallow',780,FLOOR-8,190,14);
   P('shallowart',780,FLOOR-9,190,12);
   ENT({kind:'crab',x:840,y:FLOOR-16,w:26,h:16,t:0,home:840,dir:-1});
+  ENT({kind:'hermitCrab',x:960,y:FLOOR-19,w:28,h:19,t:0,home:960,dir:1,range:72,speed:17,shellCol:'#6f6658'});
   P('tidepool',1000,FLOOR-22,120,26,false);
   PICK(1060,FLOOR-30,'shell');
+  PICK(1110,FLOOR-34,'clamKeepsake');
 
   /* ============ B. the first rabbits in the dune grass =============== */
   CP(1180);
@@ -78,6 +80,7 @@ function buildSpit(){
   PICK(1390,FLOOR-124,'glass');
   LOG(1620,FLOOR-34,160,34);
   P('logtangle',1760,FLOOR-52,260,52,false);
+  ENT({kind:'hermitCrab',x:1730,y:FLOOR-19,w:28,h:19,t:0,home:1730,dir:-1,range:96,speed:15,shellCol:'#9a7654'});
   S(1800,FLOOR-40,120,40,'rock');                 // scramble over the tangle
   PICK(1858,FLOOR-74,'shell');
 
@@ -104,6 +107,7 @@ function buildSpit(){
   P('haulrock',2900,FLOOR-48,220,50,false);
   S(2930,FLOOR-40,160,40,'rock');
   ENT({kind:'seal',mode:'haul',x:2985,y:FLOOR-44,w:56,h:26,t:0,face:1});
+  ENT({kind:'hermitCrab',x:3130,y:FLOOR-19,w:28,h:19,t:0,home:3130,dir:1,range:82,speed:18,shellCol:'#777266'});
   PICK(3010,FLOOR-80,'shell');
   LOG(3180,FLOOR-30,170,30);
   BAR(3340,FLOOR-150,150);                        // a bleached branch across the gap
@@ -120,6 +124,7 @@ function buildSpit(){
   P('beachgrass',3700,FLOOR-124,140,44,true);
   BRAMBLE(4080,FLOOR,170,94,3);
   P('beachgrass',3960,FLOOR-112,120,40,true);
+  ENT({kind:'hermitCrab',x:4140,y:FLOOR-19,w:28,h:19,t:0,home:4140,dir:-1,range:104,speed:16,shellCol:'#8c6048'});
   PICK(3820,FLOOR-142,'glass'); PICK(3930,FLOOR-130,'shell');
   P('logtangle',4180,FLOOR-50,240,50,false);
   S(4220,FLOOR-38,130,38,'rock');
@@ -187,6 +192,7 @@ function buildSpit(){
   P('dune',6220,FLOOR-64,380,64,false);
   P('beachgrass',6300,FLOOR-42,130,42,false);
   P('tidedebris',6420,FLOOR-6,190,16,false);
+  ENT({kind:'hermitCrab',x:6480,y:FLOOR-19,w:28,h:19,t:0,home:6480,dir:1,range:88,speed:17,shellCol:'#6b7772'});
   PICK(6360,FLOOR-30,'shell');
   P('bullkelp',6520,FLOOR-46,150,46,false);
   P('tidepool',6600,FLOOR-22,140,26,false);

@@ -130,6 +130,7 @@ function buildShore(){
   P('gardenedge',1640,FLOOR-160,200,28,false);       // a rail along the top of it
   SIGN(1250,FLOOR-206,'somebody carved pumpkins');
   PICK(1360,FLOOR-128,'silverDollar');                 // 2 — on the pumpkin table
+  PICK(1420,FLOOR-128,'pumpkinKeepsake');              // the small cat-faced carving
   ENT({kind:'gent',id:'alan',x:1500,y:FLOOR-96,w:30,h:96,t:0,state:'stand',face:-1,fed:false,home:1500,big:1.55});
   TRIG(1392,58,(G)=>{
     const a=ALAN();
@@ -213,6 +214,10 @@ function buildShore(){
     if(w){ w.state='wave'; w.t2=0; }
     G.story=2;
     G.say('Silly seal!',3778,96,2.0);
+    if(DenSave.unlock('portland-ticket')){
+      G.banner('Nancy gives Jimothy her old Trail Blazers ticket',3.0);
+      spawnP('star',3828,122,6,{ry:-72,rx:54,life:1.0,r:3.2,col:'#9c5b8f'});
+    }
     G.camFocusX=4050; G.camFocusOn=true; G.camFocusT=4.4;
     G.camLook=-122; G.camLookT=1.8;   /* lift so her head clears the HUD */
     G.p.lockT=2.9; G.p.state='idle'; G.p.vx=0;      // he stops and watches

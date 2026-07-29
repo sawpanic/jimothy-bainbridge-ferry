@@ -6,10 +6,14 @@
    ============================================================ */
 const DEN_STORY_ITEMS=[
   {id:'ferry-ticket',label:'The ferry ticket',note:'The accidental crossing that started everything.'},
-  {id:'nancy-bread-plate',label:'Nancy\u2019s bread plate',note:'A little plate kept ready for a very small visitor.'},
+  {id:'nancy-bread-plate',label:'Bread and butter',note:'A thick piece of bread, a melting pat of butter, and a trail of crumbs.'},
+  {id:'portland-ticket',label:'Nancy\u2019s Trail Blazers ticket',note:'Courtside in 1998, kept safe for years before Jimothy found a wall for it.'},
   {id:'tractor-toy',label:'The tiny tractor',note:'A pocket-sized reminder of a very big ride.'},
+  {id:'dreidel',label:'The tractor driver\u2019s dreidel',note:'A small wooden dreidel given to Jimothy before their ride through the forest.'},
+  {id:'halloween-pumpkin',label:'The carved pumpkin',note:'The little cat-faced pumpkin from the beach-house table.'},
   {id:'straw-hat-ribbon',label:'The straw-hat ribbon',note:'It still smells faintly of salt water and oar wood.'},
   {id:'fay-shells',label:'Shells from Fay Bainbridge',note:'The prettiest handful from the driftwood beach.'},
+  {id:'fay-clams',label:'The Fay clams',note:'Three heavy local clam shells: charcoal, sand, and tide-grey.'},
   {id:'eagle-feather',label:'The eagle feather',note:'Found below the viewpoint, never taken from the nest.'},
   {id:'seal-portrait',label:'The seal portrait',note:'An extremely dignified portrait of an extremely silly seal.'}
 ];
@@ -69,34 +73,145 @@ function drawDenMenuCard(c,sel,t){
   ctx.restore();
 }
 
-function drawDenPlate(x,y){
-  inkEllipse(ctx,x,y,34,10,5,'#ede6d6',C.ink,1.5);
-  ctx.save(); ctx.translate(x,y-6); ctx.rotate(-.12);
-  ctx.fillStyle='#d9bb83'; ctx.strokeStyle=C.ink; ctx.lineWidth=1;
-  ctx.beginPath(); ctx.moveTo(-15,4); ctx.lineTo(-11,-7); ctx.quadraticCurveTo(-2,-12,6,-6);
-  ctx.lineTo(8,5); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle='#f1da6d'; ctx.beginPath(); ctx.ellipse(-2,-3,4.5,2.3,-.15,0,6.3); ctx.fill();
-  ctx.restore();
+function drawDenFerryTicket(x,y){
+  const g=ctx; g.save(); g.translate(x,y); g.rotate(-.035);
+  g.shadowColor='rgba(47,39,32,.18)'; g.shadowBlur=4; g.shadowOffsetY=3;
+  g.fillStyle='#e9e0c9'; g.strokeStyle=C.ink; g.lineWidth=1.5;
+  g.beginPath(); g.moveTo(-45,-21); g.lineTo(45,-21); g.lineTo(45,-7);
+  g.quadraticCurveTo(39,-4,45,0); g.lineTo(45,21); g.lineTo(-45,21);
+  g.lineTo(-45,5); g.quadraticCurveTo(-39,1,-45,-3); g.closePath(); g.fill(); g.stroke();
+  g.shadowColor='transparent';
+  g.setLineDash([2,2]); g.globalAlpha=.45; g.beginPath(); g.moveTo(28,-19); g.lineTo(28,19); g.stroke(); g.setLineDash([]);
+  g.fillStyle='#54786f'; g.fillRect(-42,-18,67,5);
+  g.fillStyle=C.ink; g.textAlign='left'; g.font='bold 8px Georgia';
+  g.fillText('SEATTLE',-39,-4); g.fillText('BAINBRIDGE',-39,7);
+  g.font='7px Georgia'; g.fillText('ONE RACCOON',-39,16);
+  g.textAlign='center'; g.font='bold 17px Georgia'; g.fillText('\u2192',35,7);
+  g.restore();
+}
+function drawDenBreadPlate(x,y){
+  const g=ctx; g.save(); g.translate(x,y);
+  g.fillStyle='rgba(48,39,31,.16)'; g.beginPath(); g.ellipse(2,7,43,9,0,0,6.3); g.fill();
+  g.fillStyle='#e9e1d1'; g.strokeStyle=C.ink; g.lineWidth=1.5;
+  g.beginPath(); g.ellipse(0,0,40,11,0,0,6.3); g.fill(); g.stroke();
+  g.strokeStyle='#9d8d77'; g.lineWidth=.8; g.beginPath(); g.ellipse(0,-1,32,7,0,0,6.3); g.stroke();
+  g.save(); g.translate(-2,-7); g.rotate(-.10);
+  /* a proper thick hand-cut slice: dark crust, pale crumb and a soft top */
+  g.fillStyle='#a66d35'; g.strokeStyle=C.ink; g.lineWidth=1.4;
+  g.beginPath(); g.moveTo(-24,7); g.lineTo(-22,-6); g.bezierCurveTo(-17,-16,-7,-17,-2,-12);
+  g.bezierCurveTo(4,-18,17,-15,20,-7); g.lineTo(21,8); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle='#dcc28d'; g.beginPath(); g.moveTo(-19,4); g.lineTo(-18,-5);
+  g.bezierCurveTo(-14,-12,-7,-12,-2,-8); g.bezierCurveTo(4,-13,13,-11,16,-5);
+  g.lineTo(17,5); g.closePath(); g.fill();
+  g.fillStyle='#f2d95f'; g.strokeStyle='#a97926'; g.lineWidth=.8;
+  g.beginPath(); g.moveTo(-8,-7); g.quadraticCurveTo(1,-11,8,-6);
+  g.quadraticCurveTo(10,-1,4,2); g.quadraticCurveTo(-4,1,-10,-2); g.closePath(); g.fill(); g.stroke();
+  /* the butter melts into a shiny trail instead of reading as a yellow coin */
+  g.globalAlpha=.55; g.fillStyle='#f8e88a';
+  g.beginPath(); g.moveTo(5,0); g.quadraticCurveTo(11,2,12,6); g.lineTo(4,6); g.closePath(); g.fill();
+  g.globalAlpha=.36; g.fillStyle=C.ink;
+  for(const p of [[-13,-4],[-7,1],[12,-3],[1,5]]){ g.beginPath(); g.arc(p[0],p[1],.7,0,6.3); g.fill(); }
+  g.restore();
+  g.fillStyle='#b88b54'; for(const p of [[-29,2],[-23,6],[25,4]]){ g.beginPath(); g.arc(p[0],p[1],1.2,0,6.3); g.fill(); }
+  g.restore();
+}
+function drawDenPortlandTicket(x,y){
+  const g=ctx; g.save(); g.translate(x,y); g.rotate(.025);
+  g.shadowColor='rgba(43,35,31,.22)'; g.shadowBlur=5; g.shadowOffsetY=3;
+  g.fillStyle='#eeeae2'; g.strokeStyle=C.ink; g.lineWidth=1.5;
+  g.beginPath(); g.moveTo(-27,-47); g.lineTo(27,-47); g.lineTo(27,47); g.lineTo(-27,47); g.closePath(); g.fill(); g.stroke();
+  g.shadowColor='transparent'; g.fillStyle='#9c5b8f'; g.fillRect(-25,-31,50,9);
+  g.fillStyle=C.ink; g.textAlign='left'; g.font='bold 6px Arial';
+  g.fillText('DECEMBER 18, 1998',-23,-39); g.fillText('COURTSIDE',-23,-33);
+  g.fillText('ENTRY   SEC.  ROW  SEAT',-23,-24); g.font='bold 8px Arial'; g.fillText('N.       111    1     21',-23,-14);
+  /* simplified red-and-black Portland pinwheel and ticket portrait */
+  g.save(); g.translate(0,10); g.rotate(-.22); g.lineWidth=3.2; g.lineCap='round';
+  for(let i=0;i<5;i++){ const yy=-13+i*5;
+    g.strokeStyle='#ad2d36'; g.beginPath(); g.moveTo(-15,yy+5); g.quadraticCurveTo(-4,yy-4,7,yy+3); g.stroke();
+    g.strokeStyle='#282725'; g.beginPath(); g.moveTo(15,yy-2); g.quadraticCurveTo(5,yy+7,-6,yy); g.stroke();
+  } g.restore();
+  g.fillStyle='#ad2d36'; g.font='bold 9px Arial'; g.textAlign='center'; g.fillText('TRAIL BLAZERS',0,39);
+  g.restore();
+}
+function drawDenDreidel(x,y){
+  const g=ctx; g.save(); g.translate(x,y);
+  g.fillStyle='rgba(48,39,31,.16)'; g.beginPath(); g.ellipse(0,11,21,5,0,0,6.3); g.fill();
+  g.strokeStyle=C.ink; g.lineWidth=1.5; g.fillStyle='#8d6843';
+  g.beginPath(); g.moveTo(-5,-27); g.lineTo(6,-27); g.lineTo(7,-13); g.lineTo(15,-8);
+  g.lineTo(11,6); g.lineTo(0,15); g.lineTo(-12,6); g.lineTo(-15,-8); g.lineTo(-6,-13); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle='#bd8e55'; g.beginPath(); g.moveTo(-12,-7); g.lineTo(0,-12); g.lineTo(1,12);
+  g.lineTo(-10,5); g.closePath(); g.fill();
+  g.fillStyle='#735038'; g.beginPath(); g.moveTo(0,-12); g.lineTo(13,-7); g.lineTo(10,5); g.lineTo(1,12); g.closePath(); g.fill();
+  g.strokeStyle=C.ink; g.globalAlpha=.38; g.beginPath(); g.moveTo(0,-12); g.lineTo(1,12); g.stroke(); g.globalAlpha=1;
+  g.fillStyle='#efe4c9'; g.font='bold 14px "Times New Roman",serif'; g.textAlign='center'; g.fillText('\u05d2',-5,3);
+  g.restore();
+}
+function drawDenPumpkin(x,y){
+  const g=ctx; g.save(); g.translate(x,y);
+  g.shadowColor='rgba(239,153,45,.5)'; g.shadowBlur=12;
+  g.fillStyle='#d77a2d'; g.strokeStyle=C.ink; g.lineWidth=1.5;
+  g.beginPath(); g.moveTo(0,-24); g.bezierCurveTo(-18,-27,-27,-13,-24,3);
+  g.bezierCurveTo(-22,18,-8,23,0,20); g.bezierCurveTo(10,24,24,16,25,2);
+  g.bezierCurveTo(27,-13,17,-27,0,-24); g.closePath(); g.fill(); g.stroke();
+  g.shadowColor='transparent'; g.strokeStyle='#9f4f25'; g.lineWidth=1;
+  for(const x2 of [-12,-5,6,13]){ g.beginPath(); g.moveTo(x2,-20); g.quadraticCurveTo(x2+(x2<0?-4:4),1,x2,17); g.stroke(); }
+  g.fillStyle='#625237'; g.beginPath(); g.moveTo(-3,-23); g.lineTo(-1,-33); g.lineTo(5,-31); g.lineTo(5,-22); g.closePath(); g.fill();
+  /* the cat face from the house table, visibly cut through and glowing */
+  g.fillStyle='#ffd56a'; g.shadowColor='#ffd56a'; g.shadowBlur=8;
+  g.beginPath(); g.moveTo(-16,-6); g.lineTo(-11,-14); g.lineTo(-5,-5); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(5,-5); g.lineTo(11,-14); g.lineTo(16,-6); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(-14,5); g.quadraticCurveTo(0,15,14,5);
+  g.lineTo(10,12); g.quadraticCurveTo(0,19,-10,12); g.closePath(); g.fill();
+  g.shadowColor='transparent'; g.restore();
+}
+function drawDenClamPail(x,y){
+  const g=ctx; g.save(); g.translate(x,y);
+  g.fillStyle='rgba(48,39,31,.16)'; g.beginPath(); g.ellipse(0,10,34,7,0,0,6.3); g.fill();
+  g.fillStyle='#d6b91f'; g.strokeStyle=C.ink; g.lineWidth=1.4;
+  g.beginPath(); g.moveTo(-29,-2); g.lineTo(-24,12); g.quadraticCurveTo(0,18,24,12); g.lineTo(29,-2); g.closePath(); g.fill(); g.stroke();
+  const shells=[[-12,-8,18,24,-.28,'#444b49'],[5,-9,16,26,.18,'#b29a6e'],[18,-5,14,22,.40,'#c9b88f']];
+  for(const s of shells){
+    g.save(); g.translate(s[0],s[1]); g.rotate(s[4]); g.fillStyle=s[5]; g.strokeStyle=C.ink; g.lineWidth=1.2;
+    g.beginPath(); g.moveTo(0,-s[3]/2); g.bezierCurveTo(s[2]*.65,-s[3]*.32,s[2]*.62,s[3]*.36,0,s[3]/2);
+    g.bezierCurveTo(-s[2]*.62,s[3]*.36,-s[2]*.65,-s[3]*.32,0,-s[3]/2); g.fill(); g.stroke();
+    g.globalAlpha=.36; g.lineWidth=.7; for(let i=-2;i<=2;i++){ g.beginPath(); g.moveTo(i*2,-s[3]*.35); g.quadraticCurveTo(i*4,0,i*2,s[3]*.38); g.stroke(); }
+    g.restore();
+  }
+  g.strokeStyle='#846f28'; g.lineWidth=1.2; g.beginPath(); g.arc(0,-1,34,Math.PI,0); g.stroke();
+  g.restore();
 }
 function drawDenTractor(x,y){
-  ctx.save(); ctx.translate(x,y);
-  inkRect(ctx,-24,-16,34,16,3,'#a23b2d',C.ink,1.6,.6,2);
-  inkRect(ctx,5,-29,15,29,2,'#a23b2d',C.ink,1.6,.6,3);
-  ctx.strokeStyle=C.ink; ctx.lineWidth=1.7;
-  ctx.beginPath(); ctx.moveTo(-24,-12); ctx.lineTo(-37,-5); ctx.lineTo(-42,1); ctx.lineTo(-22,0); ctx.stroke();
-  inkEllipse(ctx,-15,1,15,15,4,'#343330',C.ink,1.6);
-  inkEllipse(ctx,14,1,10,10,5,'#343330',C.ink,1.5);
-  ctx.restore();
+  const g=ctx; g.save(); g.translate(x,y);
+  g.fillStyle='rgba(48,39,31,.18)'; g.beginPath(); g.ellipse(-1,4,48,9,0,0,6.3); g.fill();
+  g.strokeStyle=C.ink; g.lineWidth=1.6; g.fillStyle='#9f332a';
+  g.beginPath(); g.moveTo(-30,-22); g.lineTo(10,-22); g.lineTo(18,-8); g.lineTo(27,-5);
+  g.lineTo(25,1); g.lineTo(-31,1); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle='#be4936'; g.fillRect(-25,-18,27,10); g.strokeRect(-25,-18,27,10);
+  g.fillStyle='#3b3c38'; g.beginPath(); g.moveTo(4,-24); g.lineTo(9,-43); g.lineTo(27,-43);
+  g.lineTo(31,-6); g.lineTo(18,-6); g.lineTo(16,-28); g.lineTo(6,-28); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle='#9fb2ad'; g.fillRect(12,-39,11,13);
+  g.beginPath(); g.moveTo(-29,-17); g.lineTo(-45,-10); g.lineTo(-54,0); g.lineTo(-34,1); g.stroke();
+  g.fillStyle='#7e2c27'; g.beginPath(); g.moveTo(-54,0); g.lineTo(-34,1); g.lineTo(-37,7); g.lineTo(-56,5); g.closePath(); g.fill(); g.stroke();
+  for(const w of [[-18,2,17],[20,2,11]]){
+    inkEllipse(g,w[0],w[1],w[2],w[2],w[2],'#2d2f2d',C.ink,1.5);
+    inkEllipse(g,w[0],w[1],w[2]*.42,w[2]*.42,w[2]+2,'#8d7557',C.ink,.8);
+  }
+  g.restore();
 }
 function drawDenSealPortrait(x,y){
-  inkRect(ctx,x-41,y-34,82,68,5,'#6d5747',C.ink,2,.8,7);
-  inkRect(ctx,x-34,y-27,68,54,3,'#b7d0d4',C.ink,1.1,.5,4);
-  ctx.save(); ctx.translate(x,y+5); ctx.rotate(-.06);
-  inkEllipse(ctx,0,0,26,14,9,'#777b76',C.ink,1.4);
-  inkEllipse(ctx,18,-7,11,9,4,'#858a83',C.ink,1.3);
-  ctx.fillStyle=C.ink; ctx.beginPath(); ctx.arc(22,-9,1.5,0,6.3); ctx.fill();
-  ctx.beginPath(); ctx.arc(29,-6,2.3,0,6.3); ctx.fill();
-  ctx.restore();
+  const g=ctx; g.save(); g.translate(x,y);
+  g.fillStyle='#71543d'; g.strokeStyle=C.ink; g.lineWidth=2;
+  g.beginPath(); g.moveTo(-43,-36); g.lineTo(43,-36); g.lineTo(43,36); g.lineTo(-43,36); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle='#bdd0cf'; g.fillRect(-35,-28,70,56);
+  g.fillStyle='#7f918d'; g.beginPath(); g.moveTo(-35,13); g.quadraticCurveTo(-8,3,35,9); g.lineTo(35,28); g.lineTo(-35,28); g.closePath(); g.fill();
+  g.save(); g.translate(-2,7); g.rotate(-.08); g.fillStyle='#777d79'; g.strokeStyle=C.ink; g.lineWidth=1.3;
+  g.beginPath(); g.moveTo(-27,7); g.bezierCurveTo(-23,-9,-5,-15,13,-8);
+  g.bezierCurveTo(26,-7,29,1,20,7); g.bezierCurveTo(4,15,-18,16,-27,7); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(11,-7); g.quadraticCurveTo(24,-20,31,-11); g.quadraticCurveTo(36,-1,22,3); g.fill(); g.stroke();
+  g.fillStyle=C.ink; g.beginPath(); g.arc(25,-10,1.3,0,6.3); g.fill(); g.beginPath(); g.arc(33,-7,2.2,0,6.3); g.fill();
+  g.lineWidth=.7; for(let i=-1;i<=1;i++){ g.beginPath(); g.moveTo(31,-5+i); g.lineTo(41,-7+i*3); g.stroke(); }
+  g.restore();
+  g.restore();
 }
 function drawDenFeather(x,y){
   ctx.save(); ctx.translate(x,y); ctx.rotate(-.25);
@@ -114,7 +229,8 @@ function drawDen(G){
   const tall=H>W*1.15;
   const sceneTop=tall?Math.max(64,(H-620)*.28):0;
   const floorY=sceneTop+430;
-  const shelfY=sceneTop+286;
+  const shelfY=sceneTop+274;
+  const lowerShelfY=sceneTop+351;
   G.denHits=[];
 
   ctx.fillStyle='#d8d0bd'; ctx.fillRect(0,0,W,H);
@@ -148,41 +264,62 @@ function drawDen(G){
   ctx.font='bold 14px "Iowan Old Style",Gelasio,Georgia,serif';
   ctx.fillText('\u2190 Adventures',DEN_BACK.x+DEN_BACK.w/2,DEN_BACK.y+27);
 
-  ctx.fillStyle='#6e5a43'; ctx.fillRect(68,shelfY,W-136,12);
-  ctx.strokeStyle=C.ink; ctx.lineWidth=2; inkLine(ctx,66,shelfY,W-66,shelfY,4,1);
-  ctx.beginPath(); ctx.moveTo(100,shelfY+11); ctx.lineTo(91,shelfY+34);
-  ctx.moveTo(W-100,shelfY+11); ctx.lineTo(W-91,shelfY+34); ctx.stroke();
+  for(const [sy,seed] of [[shelfY,1],[lowerShelfY,9]]){
+    ctx.fillStyle='#6e5a43'; ctx.fillRect(68,sy,W-136,11);
+    ctx.strokeStyle=C.ink; ctx.lineWidth=2; inkLine(ctx,66,sy,W-66,sy,4,seed);
+    ctx.beginPath(); ctx.moveTo(100,sy+10); ctx.lineTo(91,sy+28);
+    ctx.moveTo(W-100,sy+10); ctx.lineTo(W-91,sy+28); ctx.stroke();
+    ctx.save(); ctx.globalAlpha=.24; ctx.strokeStyle='#eadfc8'; ctx.lineWidth=1;
+    for(let x=88;x<W-88;x+=41) inkLine(ctx,x,sy+5,x+25,sy+4,2,x*.03);
+    ctx.restore();
+  }
 
   if(denHas('ferry-ticket')){
-    const x=W*.17,y=sceneTop+143;
-    ctx.save(); ctx.translate(x,y); ctx.rotate(-.035);
-    inkRect(ctx,-42,-19,84,38,2,'#e8dfc8',C.ink,1.5,.6,4);
-    ctx.fillStyle='#688078'; ctx.font='bold 9px Georgia'; ctx.textAlign='center';
-    ctx.fillText('SEATTLE \u2192 BAINBRIDGE',0,-3); ctx.font='8px Georgia'; ctx.fillText('ONE RACCOON',0,10); ctx.restore();
+    const x=W*.14,y=sceneTop+144; drawDenFerryTicket(x,y);
     denTag('ferry-ticket',x-49,y-27,98,54);
   }
+  if(denHas('portland-ticket')){
+    const x=W*.30,y=sceneTop+160; drawDenPortlandTicket(x,y);
+    denTag('portland-ticket',x-34,y-53,68,106);
+  }
   if(denHas('seal-portrait')){
-    const x=W*.50,y=sceneTop+163; drawDenSealPortrait(x,y); denTag('seal-portrait',x-48,y-40,96,80);
+    const x=W*.49,y=sceneTop+163; drawDenSealPortrait(x,y); denTag('seal-portrait',x-48,y-40,96,80);
   }
   if(denHas('straw-hat-ribbon')){
-    const x=W*.70,y=sceneTop+119;
+    const x=W*.63,y=sceneTop+119;
     ctx.strokeStyle='#b78b52'; ctx.lineWidth=2; inkLine(ctx,x,y,x,y+18,1,.3);
+    ctx.fillStyle='#61778f'; ctx.strokeStyle=C.ink; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(x-2,y+20); ctx.bezierCurveTo(x-20,y+9,x-28,y+29,x-7,y+31);
+    ctx.quadraticCurveTo(x-2,y+27,x,y+23); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x+2,y+20); ctx.bezierCurveTo(x+20,y+9,x+29,y+29,x+7,y+31);
+    ctx.quadraticCurveTo(x+2,y+27,x,y+23); ctx.closePath(); ctx.fill(); ctx.stroke();
+    inkEllipse(ctx,x,y+22,5.5,5,4,'#536a82',C.ink,1.1);
     ctx.strokeStyle='#61778f'; ctx.lineWidth=5;
-    ctx.beginPath(); ctx.moveTo(x,y+18); ctx.bezierCurveTo(x-12,y+34,x-7,y+60,x-25,y+76);
-    ctx.moveTo(x,y+18); ctx.bezierCurveTo(x+13,y+34,x+8,y+58,x+24,y+72); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x-2,y+26); ctx.bezierCurveTo(x-10,y+43,x-9,y+63,x-24,y+76);
+    ctx.moveTo(x+2,y+26); ctx.bezierCurveTo(x+11,y+43,x+8,y+60,x+23,y+73); ctx.stroke();
     denTag('straw-hat-ribbon',x-32,y+8,64,76);
   }
   if(denHas('eagle-feather')){
-    const x=W*.86,y=shelfY-35; drawDenFeather(x,y); denTag('eagle-feather',x-20,y-55,45,88);
+    const x=W*.72,y=sceneTop+178; drawDenFeather(x,y); denTag('eagle-feather',x-20,y-55,45,88);
   }
 
-  const shelfXs=[.16,.33,.50,.67,.83].map(v=>W*v);
+  const upperXs=[.14,.34,.57,.78].map(v=>W*v);
+  const lowerXs=[.16,.36,.56,.76].map(v=>W*v);
   if(denHas('nancy-bread-plate')){
-    drawDenPlate(shelfXs[0],shelfY-9); denTag('nancy-bread-plate',shelfXs[0]-38,shelfY-33,76,34);
+    drawDenBreadPlate(upperXs[0],shelfY-12); denTag('nancy-bread-plate',upperXs[0]-48,shelfY-56,96,58);
+  }
+  if(denHas('fay-clams')){
+    drawDenClamPail(upperXs[1],shelfY-15); denTag('fay-clams',upperXs[1]-40,shelfY-58,80,62);
+  }
+  if(denHas('halloween-pumpkin')){
+    drawDenPumpkin(upperXs[2],shelfY-22); denTag('halloween-pumpkin',upperXs[2]-34,shelfY-61,68,65);
+  }
+  if(denHas('dreidel')){
+    drawDenDreidel(upperXs[3],shelfY-16); denTag('dreidel',upperXs[3]-30,shelfY-58,60,62);
   }
   const glass=denCount('seaGlass');
   if(glass){
-    const x=shelfXs[1],y=shelfY-25;
+    const x=lowerXs[0],y=lowerShelfY-25;
     inkRect(ctx,x-20,y-25,40,48,5,'rgba(200,225,220,.55)',C.ink,1.5,.5,6);
     for(let i=0;i<Math.min(9,glass);i++){
       ctx.fillStyle=i%3===0?'#6faea5':i%3===1?'#8bbfc0':'#d4e1d0';
@@ -192,7 +329,7 @@ function drawDen(G){
   }
   const silver=denCount('silverDollar');
   if(silver){
-    const x=shelfXs[2],y=shelfY-9; inkEllipse(ctx,x,y,30,8,4,'#d9d2c2',C.ink,1.3);
+    const x=lowerXs[1],y=lowerShelfY-9; inkEllipse(ctx,x,y,30,8,4,'#d9d2c2',C.ink,1.3);
     for(let i=0;i<Math.min(7,silver);i++){
       const cx=x-18+i*6,cy=y-7-(i%2)*3;
       inkEllipse(ctx,cx,cy,6,6,i,'#b8bec1',C.ink,1);
@@ -200,7 +337,7 @@ function drawDen(G){
     denTag('silver-dollars',x-38,y-28,76,38);
   }
   if(denHas('fay-shells')){
-    const x=shelfXs[3],y=shelfY-9; inkEllipse(ctx,x,y,31,9,3,'#d2bba0',C.ink,1.3);
+    const x=lowerXs[2],y=lowerShelfY-9; inkEllipse(ctx,x,y,31,9,3,'#d2bba0',C.ink,1.3);
     for(let i=0;i<5;i++){
       ctx.save(); ctx.translate(x-17+i*8,y-9-(i%2)*3); ctx.rotate((i-2)*.16);
       ctx.fillStyle='#f0e8d9'; ctx.strokeStyle=C.ink; ctx.lineWidth=.8;
@@ -210,7 +347,7 @@ function drawDen(G){
   }
   const caps=denCount('bottleCap');
   if(caps){
-    const x=shelfXs[4],y=shelfY-18;
+    const x=lowerXs[3],y=lowerShelfY-18;
     for(let i=0;i<Math.min(12,caps);i++){
       const a=i*2.4,r=7+Math.floor(i/4)*9;
       inkEllipse(ctx,x+Math.cos(a)*r,y+Math.sin(a)*r,5,5,i,

@@ -50,7 +50,57 @@ fs.mkdirSync(outdir,{recursive:true});
       updateEntities(G,1/60);
       const afterReplay=DenSave.count('silverDollar');
 
+      const collectKind=(kind)=>{
+        const k=LV.pickups.find(p=>p.kind===kind);
+        if(!k) return false;
+        G.p.x=k.x-4; G.p.y=k.y-4; G.p.vx=0; G.p.vy=0;
+        updateEntities(G,1/60);
+        return k.got;
+      };
+      const pumpkinCollected=collectKind('pumpkinKeepsake');
+      const nancyTrigger=LV.triggers.find(t=>/portland-ticket/.test(t.fn.toString()));
+      if(nancyTrigger) nancyTrigger.fn(G);
+
+      startEpisode(2); G.state='playing';
+      const clamCollected=collectKind('clamKeepsake');
+      const hermits=LV.entities.filter(e=>e.kind==='hermitCrab');
+      const hermit=hermits[0],hermitStart=hermit&&hermit.x;
+      if(hermit){
+        G.p.x=hermit.home+400;
+        for(let i=0;i<120;i++) updateBeachEntity(G,hermit,1/60,0);
+        G.p.x=hermit.x-G.p.w/2; G.p.y=hermit.y;
+        updateBeachEntity(G,hermit,1/60,0);
+      }
+      const hermitState=hermit?{
+        count:hermits.length,moved:Math.abs(hermit.x-hermitStart)>.5,
+        bounded:hermit.x>=hermit.home-hermit.range&&hermit.x<=hermit.home+hermit.range,
+        hides:hermit.hide>0
+      }:{count:0,moved:false,bounded:false,hides:false};
+
+      startEpisode(3); G.state='playing';
+      const tractor=LV.entities.find(e=>e.kind==='tractor');
+      if(tractor){
+        const bx=tractor.x-tractor.w*.56,by=tractor.y-tractor.h*.34;
+        G.p.x=bx-G.p.w/2; G.p.y=by-G.p.h+4; G.p.vy=0;
+        updateWildlife(G,tractor,1/60);
+      }
+      const earned={
+        pumpkin:pumpkinCollected&&DenSave.has('halloween-pumpkin'),
+        ticket:!!nancyTrigger&&DenSave.has('portland-ticket'),
+        clams:clamCollected&&DenSave.has('fay-clams'),
+        dreidel:!!tractor&&DenSave.has('dreidel')
+      };
+
+      /* Fill the visual fixture only after the real earning-path assertions. */
       DenSave.unlock('ferry-ticket');
+      DenSave.unlock('nancy-bread-plate');
+      DenSave.unlock('tractor-toy');
+      DenSave.unlock('straw-hat-ribbon');
+      DenSave.unlock('fay-shells');
+      DenSave.unlock('eagle-feather');
+      DenSave.unlock('seal-portrait');
+      DenSave.acquire('qa.glass.1','seaGlass');
+      DenSave.acquire('qa.cap.1','bottleCap');
       G.state='menu'; G.menuSel=2; Input.jumpPressed=true; updateGame(1/60);
       const inDen={
         state:G.state,
@@ -58,7 +108,8 @@ fs.mkdirSync(outdir,{recursive:true});
         jimothyRendererBlob:drawJimothy.toString().length
       };
       render();
-      return {initial,afterPickup,afterReplay,inDen,canvas:{w:cv.clientWidth,h:cv.clientHeight},inner:{w:innerWidth,h:innerHeight}};
+      return {initial,afterPickup,afterReplay,earned,hermitState,inDen,
+        canvas:{w:cv.clientWidth,h:cv.clientHeight},inner:{w:innerWidth,h:innerHeight}};
     });
     await page.screenshot({path:path.join(outdir,`${tag}.png`)});
     await page.reload(); await page.waitForTimeout(200);
@@ -71,8 +122,15 @@ fs.mkdirSync(outdir,{recursive:true});
       result.initial.decorations===0&&result.initial.rendererShared&&
       result.afterPickup.count===1&&result.afterPickup.got&&
       result.afterReplay===1&&result.inDen.state==='den'&&
+      Object.values(result.earned).every(Boolean)&&
+      result.hermitState.count>=5&&result.hermitState.moved&&
+      result.hermitState.bounded&&result.hermitState.hides&&
       result.inDen.decorations.includes('silver-dollars')&&
       result.inDen.decorations.includes('ferry-ticket')&&
+      result.inDen.decorations.includes('portland-ticket')&&
+      result.inDen.decorations.includes('dreidel')&&
+      result.inDen.decorations.includes('halloween-pumpkin')&&
+      result.inDen.decorations.includes('fay-clams')&&
       persisted.silver===1&&persisted.ticket&&errors.length===0;
     if(!ok) pass=false;
     console.log(tag,ok?'DEN OK':'DEN FAIL',JSON.stringify({result,persisted,errors}));

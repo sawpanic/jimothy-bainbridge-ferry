@@ -139,6 +139,10 @@ function updateWildlife(G,e,dt){
         e.aboard=true; p.vx=0; p.vy=0; p.lockT=99; p.state='idle'; p.facing=1;
         Sfx.bump(); G.banner('a lift through the woods',2.4);
         G.objective='Enjoy the ride.';
+        if(DenSave.unlock('dreidel')){
+          G.say('for your den',e.x+14,e.y-e.h-30,1.8);
+          spawnP('star',p.x+p.w/2,p.y-9,5,{ry:-68,rx:48,life:0.9,r:3.2,col:'#bd8e55'});
+        }
         e.mode='drive'; e.vx=0;
       }
       return;
@@ -1072,6 +1076,7 @@ function drawEntities(G,camx){
   for(const e of LV.entities){
     if(e.x<camx-160||e.x>camx+VW+160) continue;
     if(e.kind==='crab') entShadow(e.x,e.y+e.h+1,15);
+    else if(e.kind==='hermitCrab') entShadow(e.x,e.y+e.h+1,13,.10);
     else if(e.kind==='dog') entShadow(e.x+2,e.y+e.h+1.5,22);
     else if(e.kind==='passenger'||e.kind==='deckhand') entShadow(e.x+e.w/2,e.y+e.h+1,14*(e.big||1));
     else if(e.kind==='gent'||e.kind==='woman') entShadow(e.x+e.w/2,e.y+e.h+1,15*(e.big||1));
@@ -1095,6 +1100,7 @@ function drawEntities(G,camx){
     else if(e.kind==='gent') drawGent(e,G);
     else if(e.kind==='woman') drawWoman(e,G);
     else if(e.kind==='crab') drawCrab(e,G);
+    else if(e.kind==='hermitCrab') drawHermitCrab(e,G);
     else if(e.kind==='bagdrop'){
       const bob=e.rest?Math.sin(G.time*3)*1.5:0;
       drawBag(e.x+e.w/2,e.y+e.h/2+bob,1.15);
@@ -1161,6 +1167,14 @@ function drawPickups(G,camx){
       g.fillStyle='#514c46';
       g.beginPath(); g.moveTo(3,-10); g.quadraticCurveTo(9,-7,8,-3);
       g.quadraticCurveTo(4,-5,1,-2); g.closePath(); g.fill();
+    } else if(k.kind==='pumpkinKeepsake'){
+      g.rotate(Math.sin(G.time*1.4+k.ph)*0.06);
+      g.save(); g.globalAlpha=.24; inkEllipse(g,0,2,16,16,3,'#e7a14a',null,0); g.restore();
+      g.scale(.46,.46); drawDenPumpkin(0,0);
+    } else if(k.kind==='clamKeepsake'){
+      g.rotate(Math.sin(G.time*1.25+k.ph)*0.08);
+      g.save(); g.globalAlpha=.22; inkEllipse(g,0,2,17,14,3,'#d8c88a',null,0); g.restore();
+      g.scale(.43,.43); drawDenClamPail(0,0);
     } else if(k.kind==='apple'){
       g.rotate(Math.sin(G.time*1.4+k.ph)*0.10);
       inkEllipse(g,0,0,6.2,5.6,k.ph*7,'#9aa653',C.ink,1.6);

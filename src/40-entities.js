@@ -8,7 +8,9 @@ function updateEntities(G,dt){
     if(!e) continue;                       // the level can be swapped mid-frame
     e.t+=dt;
     const near = Math.abs((e.x||0)-p.x)<1500;
-    if(e.kind==='swing'||e.kind==='gent'||e.kind==='woman'||e.kind==='crab'){ updateBeachEntity(G,e,dt,i); continue; }
+    if(e.kind==='swing'||e.kind==='gent'||e.kind==='woman'||e.kind==='crab'||e.kind==='hermitCrab'){
+      updateBeachEntity(G,e,dt,i); continue;
+    }
     if(e.kind==='slug'||e.kind==='eagle'||e.kind==='seal'||e.kind==='rabbit'||
        e.kind==='hangapple'||e.kind==='rowboat'||e.kind==='tractor'||
        e.kind==='heron'){ updateWildlife(G,e,dt); continue; }
@@ -184,6 +186,16 @@ function updateEntities(G,dt){
         G.banner('a feather below the viewpoint',2.2);
         spawnP('star',k.x+4,k.y+4,7,{ry:-100,rx:80,life:0.8,r:3.6});
       }
+      else if(k.kind==='pumpkinKeepsake'){
+        DenSave.unlock('halloween-pumpkin'); Sfx.chime();
+        G.banner('the little cat-faced pumpkin',2.2);
+        spawnP('star',k.x+4,k.y+4,7,{ry:-92,rx:78,life:0.8,r:3.5});
+      }
+      else if(k.kind==='clamKeepsake'){
+        DenSave.unlock('fay-clams'); Sfx.shiny();
+        G.banner('three good clam shells for the den',2.3);
+        spawnP('star',k.x+4,k.y+4,7,{ry:-88,rx:74,life:0.8,r:3.4});
+      }
       else if(k.kind==='apple'){
         G.apples=(G.apples||0)+1; Sfx.snack();
         G.p.cheerT=1.0;
@@ -246,6 +258,19 @@ function updateBeachEntity(G,e,dt,i){
         spawnP('heart',p.x+p.w/2,p.y-6,7,{ry:-80,rx:70,life:1.4,r:5});
         spawnP('crumb',p.x+p.w/2+10,p.y+6,4,{ry:-90,rx:60,life:0.7,r:3,col:'#e3c894'});
       }
+    }
+    return;
+  }
+  if(e.kind==='hermitCrab'){
+    /* Small tide-line scavengers. They roam rather than chase; Jimothy's
+       shadow makes them fold into the shell for a moment, then curiosity wins. */
+    const dx=(p.x+p.w/2)-e.x;
+    e.hide=Math.max(0,(e.hide||0)-dt);
+    if(Math.abs(dx)<72 && Math.abs((p.y+p.h)-(e.y+e.h))<46) e.hide=Math.max(e.hide,1.15);
+    if(e.hide<=0){
+      e.x+=e.dir*(e.speed||18)*dt;
+      if(e.x<e.home-(e.range||90)){ e.x=e.home-(e.range||90); e.dir=1; }
+      if(e.x>e.home+(e.range||90)){ e.x=e.home+(e.range||90); e.dir=-1; }
     }
     return;
   }
@@ -761,6 +786,41 @@ function drawCrab(e,G){
     g.strokeStyle=C.ink; g.lineWidth=1.1;
     g.beginPath(); g.moveTo(-4,-13); g.lineTo(-4,-13-eu);
     g.moveTo(4,-13); g.lineTo(4,-13-eu); g.stroke();
+  }
+  g.restore();
+}
+function drawHermitCrab(e,G){
+  const g=ctx; g.save(); g.translate(e.x,e.y+e.h);
+  const hidden=(e.hide||0)>0;
+  const step=hidden?0:Math.sin(e.t*8)*(e.dir||1);
+  g.scale(e.dir||1,1);
+  /* narrow articulated legs and one watchful claw emerge from beneath the shell */
+  if(!hidden){
+    g.strokeStyle=C.ink; g.lineWidth=1.7; g.lineCap='round';
+    for(let i=0;i<3;i++){
+      const bx=-4+i*4, swing=(i%2?step:-step)*1.8;
+      g.beginPath(); g.moveTo(bx,-4); g.lineTo(bx-5,-1+swing); g.lineTo(bx-8,1+swing); g.stroke();
+    }
+    g.fillStyle='#bf7658'; g.strokeStyle=C.ink; g.lineWidth=1.2;
+    g.beginPath(); g.moveTo(7,-7); g.quadraticCurveTo(14,-11,17,-6);
+    g.quadraticCurveTo(13,-2,8,-3); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle=C.ink; g.lineWidth=1;
+    g.beginPath(); g.moveTo(5,-9); g.lineTo(8,-15); g.moveTo(0,-9); g.lineTo(1,-14); g.stroke();
+    g.fillStyle=C.ink; g.beginPath(); g.arc(8,-15,1.2,0,6.3); g.fill(); g.beginPath(); g.arc(1,-14,1.2,0,6.3); g.fill();
+  }
+  /* a weathered spiral shell, asymmetrical and visibly carried */
+  g.fillStyle=e.shellCol||'#8e765c'; g.strokeStyle=C.ink; g.lineWidth=1.7;
+  g.beginPath(); g.moveTo(-13,-3); g.bezierCurveTo(-19,-10,-14,-22,-3,-23);
+  g.bezierCurveTo(10,-24,18,-14,15,-5); g.bezierCurveTo(9,3,-5,5,-13,-3); g.fill(); g.stroke();
+  g.strokeStyle='#4d443a'; g.lineWidth=1.1; g.globalAlpha=.75;
+  g.beginPath(); g.arc(-1,-11,9.5,.2,Math.PI*2.2); g.stroke();
+  g.beginPath(); g.arc(-1,-11,5.5,.2,Math.PI*2.2); g.stroke();
+  g.beginPath(); g.arc(-1,-11,2.2,0,6.3); g.stroke();
+  g.globalAlpha=.25; g.fillStyle='#f0dfbd';
+  for(const p of [[-11,-14],[6,-19],[11,-9],[-7,-5]]){ g.beginPath(); g.ellipse(p[0],p[1],2.1,1.2,.4,0,6.3); g.fill(); }
+  if(hidden){
+    g.globalAlpha=.55; g.strokeStyle=C.ink; g.lineWidth=1;
+    g.beginPath(); g.arc(10,-6,3.4,Math.PI*.75,Math.PI*1.55); g.stroke();
   }
   g.restore();
 }

@@ -28,6 +28,7 @@ const BEATS = [
   ['ep1_beach_lady',     2, 1,  3840],
   ['ep1_apple_tree',     2, 1,  4360],
   ['ep2_wrack_line',     2, 2,  2100],
+  ['ep2_hermit_crabs',   2, 2,   960],
   ['ep2_haulout',        2, 2,  3300],
   ['ep2_driftwood_pile', 2, 2,  5470],
   ['ep2_rowboat_landing',2, 2,  6900],

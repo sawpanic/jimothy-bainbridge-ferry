@@ -13,7 +13,10 @@ compact HOP button stays under the other thumb and shows the current charge.
 
 The opening screen also links to **Jimothy's Den**. It is not a third chapter:
 earned silver dollars, sea glass, bottle caps, and story keepsakes decorate it
-automatically after their real in-game pickup or story event.
+automatically after their real in-game pickup or story event. Current story
+keepsakes include bread and butter, Nancy's 1998 Trail Blazers ticket, a
+cat-faced Halloween pumpkin, Fay clam shells, the tractor driver's dreidel,
+the rowboat ribbon, an eagle feather, and the seal portrait.
 
 ## Repo layout
 
