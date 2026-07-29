@@ -1,27 +1,27 @@
-# Jimothy — The Bainbridge Ferry
+# Jimothy — A Bainbridge Adventure
 
-Jimothy is a standalone, mobile-ready web game. The published build is the
-root-level `index.html`, so GitHub Pages serves it from one URL:
+Play the current public build:
 
 https://sawpanic.github.io/jimothy-bainbridge-ferry/
 
-## Play on a phone
+This repository contains the deployment-ready, multi-file PWA build. The
+maintainable Vite source project lives locally at `C:\Projects\Jimothy Game`;
+only optimized production files are published here so private photographic
+references and QA captures are not exposed.
 
-1. Open the URL above in Safari, Chrome, or another modern mobile browser.
-2. Tap the game once if the browser requires a gesture before enabling sound.
-3. Turn the phone to whichever orientation feels best; the canvas and touch
-   controls resize automatically.
+## Play on desktop
 
-For app-like access, use the browser's **Add to Home Screen** command.
+1. Open the public URL in a current browser.
+2. Choose **The Bainbridge Ferry** or **The Bainbridge Adventure**.
+3. Use the on-screen control guide. Keyboard controls also appear in the game.
+4. Click or tap once if the browser requires a gesture before enabling sound.
 
-## Build from source
+## Play on iPhone
 
-The source is split into deterministic modules under `src/`. The build script
-concatenates them in filename order and embeds the vendored Gelasio fonts:
+1. Open the public URL in Safari.
+2. Rotate to landscape for the preferred composition; portrait remains
+   supported.
+3. The touch controls are overlaid directly on the full-screen game.
+4. For an app-like launch, tap **Share → Add to Home Screen → Add**.
 
-```powershell
-node build.js
-```
-
-This creates `dist/jimothy.html`. Copy that file to `index.html` to publish a
-new release.
+The installed version is offline-capable after its first successful load.
