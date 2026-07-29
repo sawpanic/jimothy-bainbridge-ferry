@@ -1,27 +1,63 @@
-# Jimothy — A Bainbridge Adventure
+# Jimothy — the short-spine raccoon of Seattle
 
-Play the current public build:
+A gentle, non-hostile storybook platformer. Canvas 2D, no runtime dependencies —
+all art is procedural ink drawn in code, all audio is procedural WebAudio.
+Ships as a single self-contained HTML file.
 
-https://sawpanic.github.io/jimothy-bainbridge-ferry/
+**Play online:** https://sawpanic.github.io/jimothy-bainbridge-ferry/
 
-This repository contains the deployment-ready, multi-file PWA build. The
-maintainable Vite source project lives locally at `C:\Projects\Jimothy Game`;
-only optimized production files are published here so private photographic
-references and QA captures are not exposed.
+**Play:** open `dist/jimothy.html` in any browser (works from `file://`).
+Phone: full-screen with overlaid touch controls; multi-touch run + hop supported.
 
-## Play on desktop
+## Repo layout
 
-1. Open the public URL in a current browser.
-2. Choose **The Bainbridge Ferry** or **The Bainbridge Adventure**.
-3. Use the on-screen control guide. Keyboard controls also appear in the game.
-4. Click or tap once if the browser requires a gesture before enabling sound.
+```
+src/            game source, concatenated in filename order
+  00-head.html    page shell, CSS, touch-control DOM
+  05-boot-consts.js
+  10-core-ink.js  math, seeded-wobble ink kit, props, audio, input
+  20-23-*.js      levels as data (ferry, shore, forest, spit)
+  30-player.js    movement, stride/stance system
+  35-marks.js     world memory (prints, furrows), weather, post toggles
+  40-entities.js  people (Alan, Nancy, passengers) and interactive cast
+  50-wildlife-cast.js  gulls, seals, eagle, rabbits, rowboat, tractor
+  60-world.js     backdrops, HUD, menu
+  70-jimothy.js   Jimothy himself
+  80-gameloop.js  fixed-timestep sim, camera, scripted cues
+  99-tail.html
+assets/         vendored Gelasio font (OFL), subset woff2 — inlined at build
+tools/          Playwright checks (no test framework needed)
+build.js        deterministic concat build -> dist/jimothy.html
+```
 
-## Play on iPhone
+## Build
 
-1. Open the public URL in Safari.
-2. Rotate to landscape for the preferred composition; portrait remains
-   supported.
-3. The touch controls are overlaid directly on the full-screen game.
-4. For an app-like launch, tap **Share → Add to Home Screen → Add**.
+```
+node build.js
+```
 
-The installed version is offline-capable after its first successful load.
+Concatenates `src/` in filename order and inlines the fonts. No bundler,
+no dependencies. Output is `dist/jimothy.html` (~470 KB).
+
+GitHub Pages serves the same deterministic build from the root `index.html`.
+
+## Checks
+
+Requires Playwright (`npm i playwright` once, anywhere on NODE_PATH).
+
+```
+node tools/beats.js       # renders 20 story beats + scripted run; fails on any uncaught exception
+node tools/touchtest.js   # verifies a held direction survives a HOP tap (multi-touch)
+node tools/phone.js       # phone-viewport screenshots
+```
+
+Run `node build.js && node tools/beats.js` after every source change.
+
+## Conventions
+
+- The picture is the product: vector/flat/clip-art shapes are defects.
+  Everything is drawn with the ink kit (seeded wobble, three line weights,
+  paper texture). Hero linework boils at ~7 Hz; backgrounds never boil.
+- Character scale: humans read larger than raccoons via a draw-only `big`
+  multiplier (feet-anchored). Hitboxes are never scaled.
+- Engineering decisions and their rationale live in `DECISIONS.md`.
