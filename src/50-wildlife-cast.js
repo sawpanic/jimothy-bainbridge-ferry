@@ -98,6 +98,10 @@ function updateWildlife(G,e,dt){
          Math.abs((p.x+p.w/2)-e.x)<56 &&
          (p.y+p.h)>deck-50 && (p.y+p.h)<deck+28){
         e.carry=true; e.rt=0; e.rdir=e.rdir||1; Sfx.bump();
+        if(!e.rideCounted){
+          e.rideCounted=true;
+          DenSave.unlock('seal-portrait');
+        }
         G.banner('a lift along the shore',2.0);
         spawnP('heart',e.x,e.y-26,4,{ry:-60,rx:48,life:1.2,r:4});
       }
@@ -148,7 +152,11 @@ function updateWildlife(G,e,dt){
       p.y=e.y-e.h*0.34-(duck?CROUCH_H:STAND_H)-2;
       setH(p,duck?CROUCH_H:STAND_H);
       p.vx=0; p.vy=0; p.lockT=99; p.state=duck?'loaf':'idle'; p.facing=1;
-      if(e.x>e.stop && !e.done){ e.done=true; e.vx=0; G.finish(); }
+      if(e.x>e.stop && !e.done){
+        e.done=true; e.vx=0;
+        DenSave.unlock('tractor-toy');
+        G.finish();
+      }
       return;
     }
     return;
@@ -235,7 +243,11 @@ function updateWildlife(G,e,dt){
       p.vx=0; p.vy=0; p.lockT=99; p.state='idle'; p.facing=1;
       if(Math.random()<0.30) spawnP('splash',e.x-e.w*0.42,e.y+16,1,{ry:-40,rx:26,life:0.5,r:2.6});
       if(e.gone>1.4 && G.fade<0.02) G.fade=Math.min(1,(e.gone-1.4)/2.6);
-      if(e.gone>4.0 && !e.handed){ e.handed=true; nextEpisode(); }
+      if(e.gone>4.0 && !e.handed){
+        e.handed=true;
+        DenSave.unlock('straw-hat-ribbon');
+        nextEpisode();
+      }
       return;
     }
     return;
@@ -1139,6 +1151,16 @@ function drawPickups(G,camx){
         g.beginPath(); g.moveTo(-13,-9); g.lineTo(-9,-13); g.moveTo(11,7); g.lineTo(14,4); g.stroke();
         g.globalAlpha=1;
       }
+    } else if(k.kind==='eagleFeather'){
+      g.rotate(-0.30+Math.sin(G.time*1.3+k.ph)*0.06);
+      g.strokeStyle=C.ink; g.lineWidth=1.4;
+      g.beginPath(); g.moveTo(0,9); g.quadraticCurveTo(-1,-2,3,-10); g.stroke();
+      g.fillStyle='#eee9db'; g.lineWidth=1.1;
+      g.beginPath(); g.moveTo(3,-10); g.quadraticCurveTo(12,-4,4,7);
+      g.quadraticCurveTo(-5,0,3,-10); g.fill(); g.stroke();
+      g.fillStyle='#514c46';
+      g.beginPath(); g.moveTo(3,-10); g.quadraticCurveTo(9,-7,8,-3);
+      g.quadraticCurveTo(4,-5,1,-2); g.closePath(); g.fill();
     } else if(k.kind==='apple'){
       g.rotate(Math.sin(G.time*1.4+k.ph)*0.10);
       inkEllipse(g,0,0,6.2,5.6,k.ph*7,'#9aa653',C.ink,1.6);

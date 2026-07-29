@@ -1,2 +1,17 @@
-var e=self,t=[{"revision":"fa426d8f153640e89f9d2c00e7f47059","url":"index.html"},{"revision":null,"url":"assets/legacy-engine-BzzY_5RS.js"},{"revision":null,"url":"assets/index-TI7Y2HB8.css"},{"revision":null,"url":"assets/index-B5tB0CJy.js"},{"revision":null,"url":"assets/icons/jimothy-512.png"},{"revision":null,"url":"assets/icons/jimothy-192.png"},{"revision":null,"url":"assets/hero/jimothy-storybook-portrait.webp"},{"revision":null,"url":"assets/characters/wildlife-atlas.webp"},{"revision":null,"url":"assets/characters/wildlife-atlas.json"},{"revision":null,"url":"assets/characters/people-atlas.webp"},{"revision":null,"url":"assets/characters/people-atlas.json"},{"revision":null,"url":"assets/characters/jimothy-run-atlas.webp"},{"revision":null,"url":"assets/characters/jimothy-run-atlas.json"},{"revision":null,"url":"assets/characters/jimothy-atlas.webp"},{"revision":null,"url":"assets/characters/jimothy-atlas.json"},{"revision":"d290eb1488eb3a4aff4cdcbdf4229a0e","url":"assets/icons/jimothy-192.png"},{"revision":"e286619e8c5f547913a0841b34a129c2","url":"assets/icons/jimothy-512.png"},{"revision":"484e43f880390830626a69034b5f1b9e","url":"manifest.webmanifest"}],n=`jimothy-precache-`;function r(e){let t=2166136261,n=e.map(e=>`${e.url}:${e.revision??`asset`}`).sort().join(`|`);for(let e=0;e<n.length;e+=1)t^=n.charCodeAt(e),t=Math.imul(t,16777619);return(t>>>0).toString(16)}var i=`${n}${r(t)}`,a=new URL(e.registration.scope),o=new URL(`index.html`,a).href,s=[...new Set(t.map(e=>new URL(e.url,a).href))];e.addEventListener(`install`,t=>{t.waitUntil(caches.open(i).then(e=>e.addAll(s)).then(()=>e.skipWaiting()))}),e.addEventListener(`activate`,t=>{t.waitUntil(caches.keys().then(e=>Promise.all(e.filter(e=>e.startsWith(n)&&e!==i).map(e=>caches.delete(e)))).then(()=>e.clients.claim()))}),e.addEventListener(`fetch`,e=>{if(e.request.method===`GET`&&new URL(e.request.url).origin===a.origin){if(e.request.mode===`navigate`){e.respondWith(caches.match(o,{ignoreSearch:!0,ignoreVary:!0}).then(t=>t??fetch(e.request)).catch(()=>caches.match(o,{ignoreSearch:!0,ignoreVary:!0})));return}e.respondWith(caches.match(e.request.url,{ignoreSearch:!0,ignoreVary:!0}).then(t=>t||fetch(e.request)))}});
-//# sourceMappingURL=sw.js.map
+/* One-release cleanup worker.
+   The short-lived illustrated PWA registered a cache-first worker. The restored
+   procedural game does not register a service worker, so this replacement only
+   clears that stale cache, relinquishes control, and reloads existing clients. */
+self.addEventListener('install', () => self.skipWaiting());
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter(key => key.startsWith('jimothy-precache-') || key.includes('workbox'))
+      .map(key => caches.delete(key)));
+    await self.registration.unregister();
+    const windows = await self.clients.matchAll({ type: 'window' });
+    for (const client of windows) client.navigate(client.url);
+  })());
+});

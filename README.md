@@ -11,6 +11,10 @@ Phone: touch anywhere on the left side and a small floating stick appears under
 your thumb. Slide left/right to scurry or down to loaf and belly-slide; the
 compact HOP button stays under the other thumb and shows the current charge.
 
+The opening screen also links to **Jimothy's Den**. It is not a third chapter:
+earned silver dollars, sea glass, bottle caps, and story keepsakes decorate it
+automatically after their real in-game pickup or story event.
+
 ## Repo layout
 
 ```
@@ -51,6 +55,7 @@ Requires Playwright (`npm i playwright` once, anywhere on NODE_PATH).
 node tools/beats.js       # renders 20 story beats + scripted run; fails on any uncaught exception
 node tools/touchtest.js   # verifies a held direction survives a HOP tap (multi-touch)
 node tools/phone.js       # phone-viewport screenshots
+node tools/dentest.js     # verifies earned-only, replay-safe Den persistence and layouts
 ```
 
 Run `node build.js && node tools/beats.js` after every source change.

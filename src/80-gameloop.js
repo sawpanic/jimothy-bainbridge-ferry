@@ -4,6 +4,7 @@
 const LV = buildFerry();
 const G = {
   state:'menu', chapter:1, menuSel:0, beachFeed:0, time:0, clock:0, p:null, cam:{x:0,y:0}, shake:0, fade:0,
+  denSel:0, denNoteT:0, denHits:[],
   episode:0, pending:0, cardText:'', cardT:0, camLook:0, camLookT:0, camLookCur:0,
   camFocusX:0, camFocusOn:false, camFocusW:0, camFocusT:0,
   callText:'', callT:0, callTMax:0, callX:0, callY:0,
@@ -17,6 +18,8 @@ const G = {
   banner(text,life){ this.bannerText=text; this.bannerT=life||1.8; },
   finish(){
     if(this.state!=='playing') return;
+    if(this.chapter===1) DenSave.unlock('ferry-ticket');
+    if(this.chapter===2) DenSave.unlock('tractor-toy');
     this.p.state='win'; this.p.vx=0; this.p.cheerT=2;
     Sfx.win(); this.banner('',0);
     spawnP('heart',this.p.x+16,this.p.y,10,{ry:-90,rx:110,life:1.6,r:5});
@@ -40,6 +43,7 @@ const CHAPTERS=[
   {n:2, title:'The Bainbridge Adventure', sub:'Frog Rock \u00b7 Point Monroe \u00b7 Fay Bainbridge \u00b7 Grand Forest',
    objective:'Explore the beach and say hello.'}
 ];
+const MENU_DESTINATIONS=3;
 function chapterDef(n){ return CHAPTERS[clamp((n|0)-1,0,CHAPTERS.length-1)]; }
 
 /* the internal stages of the Bainbridge adventure */
@@ -106,7 +110,7 @@ function resetGame(chapter){
   G.p=makePlayer(120,FLOOR-STAND_H);
   G.p.respawn={x:130,y:FLOOR};
   G.objective = def.objective;
-  G.zoneName=''; 
+  G.zoneName='';
   G.says.length=0;
   G.bannerT=0; G.zoneT=0; G.curZone=null; G.fade=0; G.shake=0;
   G.cam.x=0; G.cam.y=100;
@@ -120,17 +124,34 @@ function updateGame(dt){
     if(hov>=0) G.menuSel=hov;
     /* consume the edges — a frame that runs several fixed steps must not
        apply the same press twice */
-    if(Input.navL){ G.menuSel=(G.menuSel+CHAPTERS.length-1)%CHAPTERS.length; Input.navL=false; }
-    if(Input.navR){ G.menuSel=(G.menuSel+1)%CHAPTERS.length; Input.navR=false; }
+    if(Input.navL){ G.menuSel=(G.menuSel+MENU_DESTINATIONS-1)%MENU_DESTINATIONS; Input.navL=false; }
+    if(Input.navR){ G.menuSel=(G.menuSel+1)%MENU_DESTINATIONS; Input.navR=false; }
     if(Input.jumpPressed || (Input.click && hov>=0)){
       Sfx.start(); syncMute();
       /* consume the press: the fixed-timestep loop can run several steps in
          one frame, and an unconsumed press would fall straight through the
          next state as well */
       Input.jumpPressed=false; Input.click=false;
-      resetGame(G.menuSel+1); G.state='playing';
-      Sfx.motif(true);
+      if(G.menuSel===2) enterDen();
+      else {
+        resetGame(G.menuSel+1); G.state='playing';
+        Sfx.motif(true);
+      }
     }
+    return;
+  }
+  if(G.state==='den'){
+    const decorations=denDecorations();
+    const hit=Input.click?denHit(Input.px,Input.py):-1;
+    if(hit===-2||Input.down){ leaveDen(); return; }
+    if(decorations.length){
+      if(Input.navL) G.denSel=(G.denSel+decorations.length-1)%decorations.length;
+      if(Input.navR) G.denSel=(G.denSel+1)%decorations.length;
+      if(hit>=0){ G.denSel=G.denHits[hit]?.index??G.denSel; G.denNoteT=4.5; Sfx.chime(); }
+      if(Input.jumpPressed){ G.denNoteT=4.5; Sfx.chime(); }
+      G.denSel=clamp(G.denSel,0,decorations.length-1);
+    }else G.denSel=0;
+    G.denNoteT=Math.max(0,G.denNoteT-dt);
     return;
   }
   if(G.state==='win'){
@@ -242,6 +263,7 @@ function render(){
   ctx.clearRect(0,0,W,H);
 
   if(G.state==='menu'){ drawMenu(G); drawPaper(); return; }
+  if(G.state==='den'){ drawDen(G); drawPaper(); return; }
 
   const p=G.p;
   const sh=G.shake;

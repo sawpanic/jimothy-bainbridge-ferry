@@ -2883,6 +2883,89 @@ function drawParts(){
 }
 
 /* ============================================================
+   JIMOTHY'S DEN — small, separate, earned-only save record
+
+   This deliberately does not save chapter position or turn the den into an
+   inventory. It only remembers physical keepsakes Jimothy has actually
+   collected and story moments he has actually completed.
+   ============================================================ */
+const DEN_STORAGE_KEY='jimothy_den_v1';
+const DEN_COLLECTIBLE_KINDS=['silverDollar','seaGlass','bottleCap'];
+
+function denDefaults(){
+  return {version:1,acquisitions:{},items:{}};
+}
+const DenSave={
+  data:denDefaults(),
+  load(){
+    try{
+      const raw=localStorage.getItem(DEN_STORAGE_KEY);
+      if(raw){
+        const parsed=JSON.parse(raw);
+        if(parsed&&parsed.version===1){
+          this.data={
+            version:1,
+            acquisitions:{...(parsed.acquisitions||{})},
+            items:{...(parsed.items||{})}
+          };
+          return;
+        }
+      }
+      /* The briefly published illustrated build used this save key. Import
+         its den once so nobody loses a keepsake while returning to the
+         intended hand-drawn/mobile-controls version. */
+      const newerRaw=localStorage.getItem('jimothy.save.v1');
+      if(newerRaw){
+        const newer=JSON.parse(newerRaw);
+        if(newer&&newer.den){
+          const acquisitions={...(newer.den.acquisitions||{})};
+          const minimums=newer.den.legacyMinimums||{};
+          for(const kind of DEN_COLLECTIBLE_KINDS){
+            let have=0;
+            for(const key in acquisitions) if(acquisitions[key]===kind) have++;
+            const floor=Math.max(0,Number(minimums[kind])||0);
+            for(let i=have;i<floor;i++) acquisitions[`legacy.${kind}.${i}`]=kind;
+          }
+          this.data={
+            version:1,
+            acquisitions,
+            items:{...(newer.den.items||{})}
+          };
+          this.write();
+        }
+      }
+    }catch(_){ this.data=denDefaults(); }
+  },
+  write(){
+    try{ localStorage.setItem(DEN_STORAGE_KEY,JSON.stringify(this.data)); }catch(_){}
+  },
+  acquire(id,kind){
+    if(!id||DEN_COLLECTIBLE_KINDS.indexOf(kind)<0||this.data.acquisitions[id]) return false;
+    this.data.acquisitions[id]=kind; this.write(); return true;
+  },
+  count(kind){
+    let n=0;
+    for(const id in this.data.acquisitions) if(this.data.acquisitions[id]===kind) n++;
+    return n;
+  },
+  unlock(id){
+    if(!id||this.data.items[id]) return false;
+    this.data.items[id]=true; this.write(); return true;
+  },
+  has(id){ return !!this.data.items[id]; }
+};
+DenSave.load();
+
+function denPickupId(k,kind){
+  const ep=(typeof G!=='undefined'&&G.chapter===2)?G.episode:0;
+  const chapter=(typeof G!=='undefined')?G.chapter:0;
+  return `c${chapter}.e${ep}.${kind}.${Math.round(k.x)}.${Math.round(k.y)}`;
+}
+function recordDenPickup(k,kind){
+  DenSave.acquire(denPickupId(k,kind),kind);
+}
+
+/* ============================================================
    THE LEVEL — Seattle ➜ Bainbridge, one ferry crossing
    ============================================================ */
 const FLOOR = 430;
@@ -3557,6 +3640,7 @@ function buildForest(){
   P('trailmarker',3080,FLOOR-116,42,116,false);
   SIGN(2890,FLOOR-150,'quiet now — eagles nesting');
   PICK(3186,FLOOR-76,'silverDollar');                // 11 — at the eagle viewpoint
+  PICK(3290,FLOOR-42,'eagleFeather');                // shed naturally below the nest
   TRIG(3120,150,(G)=>{
     G.camLook=-110; G.camLookT=3.6;
     Sfx.chime();
@@ -3609,6 +3693,7 @@ function buildForest(){
 
   return L;
 }
+
 /* ============================================================
    CHAPTER TWO, EPISODE TWO — Fay Bainbridge and the outer spit
    Open, windy, undomestic: dunes, haul-out rocks, bull kelp and
@@ -4560,8 +4645,14 @@ function updateEntities(G,dt){
     if(Math.abs(k.x-p.x)>900) continue;
     if(rectHit(p,{x:k.x-9,y:k.y-9,w:26,h:26})){
       k.got=true;
-      if(k.kind==='shell'){ G.shells++; Sfx.snack(); spawnP('star',k.x+4,k.y+4,3,{ry:-70,rx:60,life:0.5,r:2.6}); }
-      else if(k.kind==='glass'){ G.glass++; Sfx.shiny(); spawnP('star',k.x+4,k.y+4,4,{ry:-80,rx:70,life:0.6,r:3}); }
+      if(k.kind==='shell'){
+        G.shells++; Sfx.snack(); spawnP('star',k.x+4,k.y+4,3,{ry:-70,rx:60,life:0.5,r:2.6});
+        if(G.chapter===2&&G.episode===2) DenSave.unlock('fay-shells');
+      }
+      else if(k.kind==='glass'){
+        G.glass++; recordDenPickup(k,'seaGlass');
+        Sfx.shiny(); spawnP('star',k.x+4,k.y+4,4,{ry:-80,rx:70,life:0.6,r:3});
+      }
       else if(k.kind==='bag'){
         p.hasBag=true; G.story=1; G.snacks+=3;
         G.objective='…those are your fries now.';
@@ -4570,11 +4661,19 @@ function updateEntities(G,dt){
         LV.entities.push({kind:'gull',mode:'steal',x:p.x+620,y:96,vx:0,vy:0,t:0,
                           w:30,h:22,flap:0,carry:false,dead:false,delay:1.1});
       }
-      else if(k.kind==='shiny'){ G.shinies++; Sfx.shiny(); spawnP('star',k.x+4,k.y+4,5,{ry:-90,rx:80,life:0.6,r:3.4}); }
+      else if(k.kind==='shiny'){
+        G.shinies++; recordDenPickup(k,'bottleCap');
+        Sfx.shiny(); spawnP('star',k.x+4,k.y+4,5,{ry:-90,rx:80,life:0.6,r:3.4});
+      }
       else if(k.kind==='silverDollar'){
-        G.silver++; Sfx.chime();
+        G.silver++; recordDenPickup(k,'silverDollar'); Sfx.chime();
         G.banner(G.silver>=SILVER_TOTAL?'every silver dollar on the island':'a silver dollar',1.8);
         spawnP('star',k.x+4,k.y+4,8,{ry:-110,rx:90,life:0.9,r:4});
+      }
+      else if(k.kind==='eagleFeather'){
+        DenSave.unlock('eagle-feather'); Sfx.chime();
+        G.banner('a feather below the viewpoint',2.2);
+        spawnP('star',k.x+4,k.y+4,7,{ry:-100,rx:80,life:0.8,r:3.6});
       }
       else if(k.kind==='apple'){
         G.apples=(G.apples||0)+1; Sfx.snack();
@@ -4634,6 +4733,7 @@ function updateBeachEntity(G,e,dt,i){
         G.story=1; G.bread+=1;
         G.objective='Reach the house ramp — try the driftwood swing.';
         G.banner('bread and butter',2.2); Sfx.chime();
+        DenSave.unlock('nancy-bread-plate');
         spawnP('heart',p.x+p.w/2,p.y-6,7,{ry:-80,rx:70,life:1.4,r:5});
         spawnP('crumb',p.x+p.w/2+10,p.y+6,4,{ry:-90,rx:60,life:0.7,r:3,col:'#e3c894'});
       }
@@ -5663,6 +5763,7 @@ function drawBag(x,y,s){
     g.beginPath(); g.rect(0,-8,3.4,9); g.fill(); g.stroke(); g.restore(); }
   g.restore();
 }
+
 /* ============================================================
    WILDLIFE — chapters three and four.
    None of these can hurt Jimothy. They notice him, react a little,
@@ -5763,6 +5864,10 @@ function updateWildlife(G,e,dt){
          Math.abs((p.x+p.w/2)-e.x)<56 &&
          (p.y+p.h)>deck-50 && (p.y+p.h)<deck+28){
         e.carry=true; e.rt=0; e.rdir=e.rdir||1; Sfx.bump();
+        if(!e.rideCounted){
+          e.rideCounted=true;
+          DenSave.unlock('seal-portrait');
+        }
         G.banner('a lift along the shore',2.0);
         spawnP('heart',e.x,e.y-26,4,{ry:-60,rx:48,life:1.2,r:4});
       }
@@ -5813,7 +5918,11 @@ function updateWildlife(G,e,dt){
       p.y=e.y-e.h*0.34-(duck?CROUCH_H:STAND_H)-2;
       setH(p,duck?CROUCH_H:STAND_H);
       p.vx=0; p.vy=0; p.lockT=99; p.state=duck?'loaf':'idle'; p.facing=1;
-      if(e.x>e.stop && !e.done){ e.done=true; e.vx=0; G.finish(); }
+      if(e.x>e.stop && !e.done){
+        e.done=true; e.vx=0;
+        DenSave.unlock('tractor-toy');
+        G.finish();
+      }
       return;
     }
     return;
@@ -5900,7 +6009,11 @@ function updateWildlife(G,e,dt){
       p.vx=0; p.vy=0; p.lockT=99; p.state='idle'; p.facing=1;
       if(Math.random()<0.30) spawnP('splash',e.x-e.w*0.42,e.y+16,1,{ry:-40,rx:26,life:0.5,r:2.6});
       if(e.gone>1.4 && G.fade<0.02) G.fade=Math.min(1,(e.gone-1.4)/2.6);
-      if(e.gone>4.0 && !e.handed){ e.handed=true; nextEpisode(); }
+      if(e.gone>4.0 && !e.handed){
+        e.handed=true;
+        DenSave.unlock('straw-hat-ribbon');
+        nextEpisode();
+      }
       return;
     }
     return;
@@ -6804,6 +6917,16 @@ function drawPickups(G,camx){
         g.beginPath(); g.moveTo(-13,-9); g.lineTo(-9,-13); g.moveTo(11,7); g.lineTo(14,4); g.stroke();
         g.globalAlpha=1;
       }
+    } else if(k.kind==='eagleFeather'){
+      g.rotate(-0.30+Math.sin(G.time*1.3+k.ph)*0.06);
+      g.strokeStyle=C.ink; g.lineWidth=1.4;
+      g.beginPath(); g.moveTo(0,9); g.quadraticCurveTo(-1,-2,3,-10); g.stroke();
+      g.fillStyle='#eee9db'; g.lineWidth=1.1;
+      g.beginPath(); g.moveTo(3,-10); g.quadraticCurveTo(12,-4,4,7);
+      g.quadraticCurveTo(-5,0,3,-10); g.fill(); g.stroke();
+      g.fillStyle='#514c46';
+      g.beginPath(); g.moveTo(3,-10); g.quadraticCurveTo(9,-7,8,-3);
+      g.quadraticCurveTo(4,-5,1,-2); g.closePath(); g.fill();
     } else if(k.kind==='apple'){
       g.rotate(Math.sin(G.time*1.4+k.ph)*0.10);
       inkEllipse(g,0,0,6.2,5.6,k.ph*7,'#9aa653',C.ink,1.6);
@@ -6854,6 +6977,7 @@ function drawPickups(G,camx){
     g.restore();
   }
 }
+
 /* ============================================================
    THE WORLD — sky, sea, a receding city, an arriving island
    ============================================================ */
@@ -8161,10 +8285,20 @@ function menuCards(){
   const cw=346, chh=236, gap=(W-2*cw)/3;
   return [{x:gap,y:212,w:cw,h:chh},{x:gap*2+cw,y:212,w:cw,h:chh}];
 }
+function denMenuCard(cards){
+  const stacked=W<H;
+  if(stacked){
+    const last=cards[1];
+    return {x:last.x,y:last.y+last.h+24,w:last.w,h:64};
+  }
+  return {x:W/2-150,y:Math.min(H-SAFE.b-74,cards[0].y+cards[0].h+14),w:300,h:48};
+}
 function menuHit(px,py){
   const cards=menuCards();
   for(let i=0;i<cards.length;i++){ const c=cards[i];
     if(px>c.x-8&&px<c.x+c.w+8&&py>c.y-8&&py<c.y+c.h+8) return i; }
+  const den=denMenuCard(cards);
+  if(px>den.x-8&&px<den.x+den.w+8&&py>den.y-8&&py<den.y+den.h+8) return 2;
   return -1;
 }
 function drawMenu(G){
@@ -8179,23 +8313,24 @@ function drawMenu(G){
   ctx.font='italic 19px "Iowan Old Style",Gelasio,Georgia,serif';
   ctx.fillText('the short-spine raccoon of Seattle',W/2,ty0+28);
   ctx.font='17px "Iowan Old Style",Gelasio,Georgia,serif'; ctx.globalAlpha=0.72;
-  ctx.fillText('Choose Jimothy\u2019s adventure',W/2,ty0+59);
+  ctx.fillText('Choose an adventure, or visit the den',W/2,ty0+59);
   ctx.restore();
   const cards=menuCards();
   for(let i=0;i<cards.length;i++){
     const c=cards[i], d=CHAPTERS[i];
     drawChapterCard(c.x,c.y,c.w,c.h,G.menuSel===i,d.title,d.sub,i,G.time);
   }
+  drawDenMenuCard(denMenuCard(cards),G.menuSel===2,G.time);
   ctx.save();
-  if(stacked) ctx.translate(W/2+118,Math.min(H-SAFE.b-40,cards[1].y+cards[1].h+118));
-  else ctx.translate(W-104,170);
-  ctx.scale(0.95,0.95); ctx.scale(-1,1);
+  if(stacked){ ctx.translate(W/2+126,ty0+88); ctx.scale(.62,.62); }
+  else { ctx.translate(W-104,170); ctx.scale(.95,.95); }
+  ctx.scale(-1,1);
   drawJimothy(ctx,{state:'idle',animT:G.time,facing:1,squash:1,stretch:1,chargeT:0,vx:0,vy:0,
     blink:(Math.sin(G.time*1.7)>0.985)?0.1:0,hasBag:false,hidden:false,invuln:0,wet:0});
   ctx.restore();
   ctx.save(); ctx.textAlign='center'; ctx.globalAlpha=0.62+Math.sin(G.time*3)*0.3;
   ctx.fillStyle=C.ink; ctx.font='16px "Iowan Old Style",Gelasio,Georgia,serif';
-  ctx.fillText(Input.touch?'tap a chapter to begin':'\u2190 \u2192 to choose  \u00b7  SPACE to begin',
+  ctx.fillText(Input.touch?'tap a chapter or the den':'\u2190 \u2192 to choose  \u00b7  SPACE to enter',
     W/2,H-14-SAFE.b-((padShown&&stacked)?120:0));
   ctx.restore();
 }
@@ -8281,6 +8416,258 @@ function drawWin(G){
     W/2,H-24-SAFE.b-((padShown&&W<H)?120:0));
   ctx.restore();
 }
+
+/* ============================================================
+   JIMOTHY'S DEN
+
+   The den is a destination beside the two chapters, never Chapter Three.
+   Empty space is intentional: an object appears only after Jimothy earns it.
+   ============================================================ */
+const DEN_STORY_ITEMS=[
+  {id:'ferry-ticket',label:'The ferry ticket',note:'The accidental crossing that started everything.'},
+  {id:'nancy-bread-plate',label:'Nancy\u2019s bread plate',note:'A little plate kept ready for a very small visitor.'},
+  {id:'tractor-toy',label:'The tiny tractor',note:'A pocket-sized reminder of a very big ride.'},
+  {id:'straw-hat-ribbon',label:'The straw-hat ribbon',note:'It still smells faintly of salt water and oar wood.'},
+  {id:'fay-shells',label:'Shells from Fay Bainbridge',note:'The prettiest handful from the driftwood beach.'},
+  {id:'eagle-feather',label:'The eagle feather',note:'Found below the viewpoint, never taken from the nest.'},
+  {id:'seal-portrait',label:'The seal portrait',note:'An extremely dignified portrait of an extremely silly seal.'}
+];
+const DEN_BACK={x:18,y:18,w:116,h:42};
+
+function denCount(kind){ return DenSave.count(kind); }
+function denHas(id){ return DenSave.has(id); }
+function denDecorations(){
+  const out=[];
+  const silver=denCount('silverDollar'), glass=denCount('seaGlass'), caps=denCount('bottleCap');
+  if(silver) out.push({id:'silver-dollars',label:`Silver dollars \u00b7 ${silver}`,note:'Rare island treasure, counted once even when Jimothy retraces his paws.'});
+  if(glass) out.push({id:'sea-glass',label:`Sea glass \u00b7 ${glass}`,note:'Soft-edged pieces of Puget Sound light.'});
+  if(caps) out.push({id:'bottle-caps',label:`Bottle caps \u00b7 ${caps}`,note:'Arranged according to a system known only to Jimothy.'});
+  for(const item of DEN_STORY_ITEMS) if(denHas(item.id)) out.push(item);
+  return out;
+}
+function enterDen(){
+  G.state='den'; G.denSel=0; G.denNoteT=0; G.denHits=[];
+  G.bannerT=0; G.callT=0; G.says.length=0;
+  Sfx.start(); syncMute(); Sfx.motif(true);
+}
+function leaveDen(){
+  G.menuSel=2; G.state='menu'; G.denNoteT=0;
+  Input.jumpPressed=false; Input.click=false; Input.down=false;
+}
+function denHit(px,py){
+  if(px>DEN_BACK.x&&px<DEN_BACK.x+DEN_BACK.w&&py>DEN_BACK.y&&py<DEN_BACK.y+DEN_BACK.h) return -2;
+  for(let i=0;i<G.denHits.length;i++){
+    const h=G.denHits[i];
+    if(px>h.x&&px<h.x+h.w&&py>h.y&&py<h.y+h.h) return i;
+  }
+  return -1;
+}
+function denTag(id,x,y,w,h){
+  const index=denDecorations().findIndex(item=>item.id===id);
+  if(index>=0) G.denHits.push({x,y,w,h,index});
+}
+
+function drawDenMenuCard(c,sel,t){
+  ctx.save();
+  if(sel) ctx.translate(0,-2);
+  ctx.save(); ctx.globalAlpha=.18; ctx.fillStyle=C.ink;
+  inkRectPath(ctx,c.x+4,c.y+6,c.w,c.h,4,1,5); ctx.fill(); ctx.restore();
+  inkRect(ctx,c.x,c.y,c.w,c.h,37,C.paper,C.ink,sel?3.1:2,1,6);
+  ctx.save(); ctx.translate(c.x+38,c.y+c.h/2+2); ctx.scale(.38,.38);
+  drawJimothy(ctx,{state:'idle',animT:t,facing:-1,squash:1,stretch:1,chargeT:0,vx:0,vy:0,
+    blink:0,hasBag:false,hidden:false,invuln:0,wet:0}); ctx.restore();
+  ctx.fillStyle=C.ink; ctx.textAlign='left';
+  ctx.font='bold 18px "Iowan Old Style",Gelasio,Georgia,serif';
+  ctx.fillText('Visit Jimothy\u2019s Den',c.x+68,c.y+c.h/2-1);
+  ctx.font='italic 12px "Iowan Old Style",Gelasio,Georgia,serif'; ctx.globalAlpha=.66;
+  ctx.fillText('keepsakes earned on his adventures',c.x+68,c.y+c.h/2+17);
+  if(sel){
+    ctx.strokeStyle=C.ink; ctx.lineWidth=2; ctx.globalAlpha=.48+Math.sin(t*4)*.28;
+    inkRectPath(ctx,c.x-6,c.y-6,c.w+12,c.h+12,9,1,7); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawDenPlate(x,y){
+  inkEllipse(ctx,x,y,34,10,5,'#ede6d6',C.ink,1.5);
+  ctx.save(); ctx.translate(x,y-6); ctx.rotate(-.12);
+  ctx.fillStyle='#d9bb83'; ctx.strokeStyle=C.ink; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(-15,4); ctx.lineTo(-11,-7); ctx.quadraticCurveTo(-2,-12,6,-6);
+  ctx.lineTo(8,5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#f1da6d'; ctx.beginPath(); ctx.ellipse(-2,-3,4.5,2.3,-.15,0,6.3); ctx.fill();
+  ctx.restore();
+}
+function drawDenTractor(x,y){
+  ctx.save(); ctx.translate(x,y);
+  inkRect(ctx,-24,-16,34,16,3,'#a23b2d',C.ink,1.6,.6,2);
+  inkRect(ctx,5,-29,15,29,2,'#a23b2d',C.ink,1.6,.6,3);
+  ctx.strokeStyle=C.ink; ctx.lineWidth=1.7;
+  ctx.beginPath(); ctx.moveTo(-24,-12); ctx.lineTo(-37,-5); ctx.lineTo(-42,1); ctx.lineTo(-22,0); ctx.stroke();
+  inkEllipse(ctx,-15,1,15,15,4,'#343330',C.ink,1.6);
+  inkEllipse(ctx,14,1,10,10,5,'#343330',C.ink,1.5);
+  ctx.restore();
+}
+function drawDenSealPortrait(x,y){
+  inkRect(ctx,x-41,y-34,82,68,5,'#6d5747',C.ink,2,.8,7);
+  inkRect(ctx,x-34,y-27,68,54,3,'#b7d0d4',C.ink,1.1,.5,4);
+  ctx.save(); ctx.translate(x,y+5); ctx.rotate(-.06);
+  inkEllipse(ctx,0,0,26,14,9,'#777b76',C.ink,1.4);
+  inkEllipse(ctx,18,-7,11,9,4,'#858a83',C.ink,1.3);
+  ctx.fillStyle=C.ink; ctx.beginPath(); ctx.arc(22,-9,1.5,0,6.3); ctx.fill();
+  ctx.beginPath(); ctx.arc(29,-6,2.3,0,6.3); ctx.fill();
+  ctx.restore();
+}
+function drawDenFeather(x,y){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(-.25);
+  ctx.strokeStyle=C.ink; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(0,28); ctx.quadraticCurveTo(-2,-5,5,-48); ctx.stroke();
+  ctx.fillStyle='#eee9db'; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.moveTo(4,-47); ctx.quadraticCurveTo(22,-25,7,2);
+  ctx.quadraticCurveTo(-5,-14,4,-47); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#514c46'; ctx.beginPath(); ctx.moveTo(4,-47); ctx.quadraticCurveTo(14,-37,13,-25);
+  ctx.quadraticCurveTo(7,-28,1,-24); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawDen(G){
+  const tall=H>W*1.15;
+  const sceneTop=tall?Math.max(64,(H-620)*.28):0;
+  const floorY=sceneTop+430;
+  const shelfY=sceneTop+286;
+  G.denHits=[];
+
+  ctx.fillStyle='#d8d0bd'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#b5a68d'; ctx.fillRect(0,sceneTop+70,W,360);
+  for(let y=sceneTop+76,n=0;y<floorY;y+=38,n++){
+    ctx.strokeStyle=n%2?'rgba(71,60,49,.28)':'rgba(71,60,49,.20)';
+    ctx.lineWidth=1.2; inkLine(ctx,0,y,W,y,5,n*.4);
+  }
+  ctx.fillStyle='#665847'; ctx.fillRect(0,sceneTop+72,W,19); ctx.fillRect(0,floorY-5,W,14);
+  ctx.fillStyle='#8b7962'; ctx.fillRect(34,sceneTop+74,25,358); ctx.fillRect(W-60,sceneTop+74,25,358);
+
+  const wx=W-218, wy=sceneTop+105, ww=150, wh=112;
+  inkRect(ctx,wx,wy,ww,wh,4,'#adc3c7',C.ink,2,.8,8);
+  ctx.save(); ctx.beginPath(); ctx.rect(wx+4,wy+4,ww-8,wh-8); ctx.clip();
+  ctx.fillStyle='#899e9d'; ctx.fillRect(wx+4,wy+69,ww-8,wh-73);
+  ctx.fillStyle='#677566'; ctx.beginPath(); ctx.moveTo(wx,wy+72); ctx.lineTo(wx+38,wy+54);
+  ctx.lineTo(wx+82,wy+69); ctx.lineTo(wx+ww,wy+49); ctx.lineTo(wx+ww,wy+75); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=1;
+  for(let i=0;i<10;i++){ const rx=wx+8+(i*31)%ww, ry=wy+8+(i*23)%61;
+    ctx.beginPath(); ctx.moveTo(rx,ry); ctx.lineTo(rx-5,ry+15); ctx.stroke(); }
+  ctx.restore();
+
+  ctx.textAlign='center'; ctx.fillStyle=C.ink;
+  ctx.font='bold 30px "Iowan Old Style",Gelasio,Georgia,serif'; ctx.fillText('JIMOTHY\u2019S DEN',W/2,sceneTop+42);
+  ctx.font='italic 13px "Iowan Old Style",Gelasio,Georgia,serif'; ctx.globalAlpha=.66;
+  ctx.fillText('everything here came home with him',W/2,sceneTop+61); ctx.globalAlpha=1;
+
+  DEN_BACK.y=sceneTop+15;
+  inkRect(ctx,DEN_BACK.x,DEN_BACK.y,DEN_BACK.w,DEN_BACK.h,83,C.paper,C.ink,2,1,6);
+  ctx.fillStyle=C.ink;
+  ctx.font='bold 14px "Iowan Old Style",Gelasio,Georgia,serif';
+  ctx.fillText('\u2190 Adventures',DEN_BACK.x+DEN_BACK.w/2,DEN_BACK.y+27);
+
+  ctx.fillStyle='#6e5a43'; ctx.fillRect(68,shelfY,W-136,12);
+  ctx.strokeStyle=C.ink; ctx.lineWidth=2; inkLine(ctx,66,shelfY,W-66,shelfY,4,1);
+  ctx.beginPath(); ctx.moveTo(100,shelfY+11); ctx.lineTo(91,shelfY+34);
+  ctx.moveTo(W-100,shelfY+11); ctx.lineTo(W-91,shelfY+34); ctx.stroke();
+
+  if(denHas('ferry-ticket')){
+    const x=W*.17,y=sceneTop+143;
+    ctx.save(); ctx.translate(x,y); ctx.rotate(-.035);
+    inkRect(ctx,-42,-19,84,38,2,'#e8dfc8',C.ink,1.5,.6,4);
+    ctx.fillStyle='#688078'; ctx.font='bold 9px Georgia'; ctx.textAlign='center';
+    ctx.fillText('SEATTLE \u2192 BAINBRIDGE',0,-3); ctx.font='8px Georgia'; ctx.fillText('ONE RACCOON',0,10); ctx.restore();
+    denTag('ferry-ticket',x-49,y-27,98,54);
+  }
+  if(denHas('seal-portrait')){
+    const x=W*.50,y=sceneTop+163; drawDenSealPortrait(x,y); denTag('seal-portrait',x-48,y-40,96,80);
+  }
+  if(denHas('straw-hat-ribbon')){
+    const x=W*.70,y=sceneTop+119;
+    ctx.strokeStyle='#b78b52'; ctx.lineWidth=2; inkLine(ctx,x,y,x,y+18,1,.3);
+    ctx.strokeStyle='#61778f'; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.moveTo(x,y+18); ctx.bezierCurveTo(x-12,y+34,x-7,y+60,x-25,y+76);
+    ctx.moveTo(x,y+18); ctx.bezierCurveTo(x+13,y+34,x+8,y+58,x+24,y+72); ctx.stroke();
+    denTag('straw-hat-ribbon',x-32,y+8,64,76);
+  }
+  if(denHas('eagle-feather')){
+    const x=W*.86,y=shelfY-35; drawDenFeather(x,y); denTag('eagle-feather',x-20,y-55,45,88);
+  }
+
+  const shelfXs=[.16,.33,.50,.67,.83].map(v=>W*v);
+  if(denHas('nancy-bread-plate')){
+    drawDenPlate(shelfXs[0],shelfY-9); denTag('nancy-bread-plate',shelfXs[0]-38,shelfY-33,76,34);
+  }
+  const glass=denCount('seaGlass');
+  if(glass){
+    const x=shelfXs[1],y=shelfY-25;
+    inkRect(ctx,x-20,y-25,40,48,5,'rgba(200,225,220,.55)',C.ink,1.5,.5,6);
+    for(let i=0;i<Math.min(9,glass);i++){
+      ctx.fillStyle=i%3===0?'#6faea5':i%3===1?'#8bbfc0':'#d4e1d0';
+      ctx.beginPath(); ctx.arc(x-12+(i*11)%26,y+14-Math.floor(i/3)*7,3.5,0,6.3); ctx.fill();
+    }
+    denTag('sea-glass',x-28,y-32,56,62);
+  }
+  const silver=denCount('silverDollar');
+  if(silver){
+    const x=shelfXs[2],y=shelfY-9; inkEllipse(ctx,x,y,30,8,4,'#d9d2c2',C.ink,1.3);
+    for(let i=0;i<Math.min(7,silver);i++){
+      const cx=x-18+i*6,cy=y-7-(i%2)*3;
+      inkEllipse(ctx,cx,cy,6,6,i,'#b8bec1',C.ink,1);
+    }
+    denTag('silver-dollars',x-38,y-28,76,38);
+  }
+  if(denHas('fay-shells')){
+    const x=shelfXs[3],y=shelfY-9; inkEllipse(ctx,x,y,31,9,3,'#d2bba0',C.ink,1.3);
+    for(let i=0;i<5;i++){
+      ctx.save(); ctx.translate(x-17+i*8,y-9-(i%2)*3); ctx.rotate((i-2)*.16);
+      ctx.fillStyle='#f0e8d9'; ctx.strokeStyle=C.ink; ctx.lineWidth=.8;
+      ctx.beginPath(); ctx.moveTo(-4,3); ctx.quadraticCurveTo(0,-5,4,3); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+    denTag('fay-shells',x-38,y-29,76,40);
+  }
+  const caps=denCount('bottleCap');
+  if(caps){
+    const x=shelfXs[4],y=shelfY-18;
+    for(let i=0;i<Math.min(12,caps);i++){
+      const a=i*2.4,r=7+Math.floor(i/4)*9;
+      inkEllipse(ctx,x+Math.cos(a)*r,y+Math.sin(a)*r,5,5,i,
+        ['#b44f3e','#486f80','#d1a347','#6f855a'][i%4],C.ink,.8);
+    }
+    denTag('bottle-caps',x-34,y-34,68,68);
+  }
+  if(denHas('tractor-toy')){
+    const x=W-108,y=floorY-12; drawDenTractor(x,y); denTag('tractor-toy',x-48,y-50,90,60);
+  }
+
+  ctx.fillStyle='#7d6b58'; ctx.beginPath(); ctx.ellipse(W/2,floorY+24,122,30,0,0,6.3); ctx.fill();
+  ctx.fillStyle='#c6a882'; ctx.beginPath(); ctx.ellipse(W/2-8,floorY+10,76,22,-.05,0,6.3); ctx.fill();
+  ctx.save(); ctx.translate(W/2,floorY+2); ctx.scale(1.14,1.14);
+  /* This calls the SAME procedural Jimothy renderer as the chapters. */
+  drawJimothy(ctx,{state:'idle',animT:G.time,facing:-1,squash:1,stretch:1,chargeT:0,vx:0,vy:0,
+    blink:(Math.sin(G.time*1.3)>0.988)?.1:0,hasBag:false,hidden:false,invuln:0,wet:0});
+  ctx.restore();
+
+  const decorations=denDecorations(),selected=decorations[G.denSel]||null;
+  if(!decorations.length){
+    ctx.textAlign='center'; ctx.fillStyle=C.ink; ctx.globalAlpha=.65;
+    ctx.font='italic 16px "Iowan Old Style",Gelasio,Georgia,serif';
+    ctx.fillText('A good den has room for future adventures.',W/2,floorY+82); ctx.globalAlpha=1;
+  }else if(selected&&(G.denNoteT>0||!Input.touch)){
+    const boxW=Math.min(520,W-54),boxX=(W-boxW)/2,boxY=Math.min(H-76,floorY+42);
+    inkRect(ctx,boxX,boxY,boxW,58,selected.id.length*7,C.paper,C.ink,1.8,.8,7);
+    ctx.textAlign='center'; ctx.fillStyle=C.ink;
+    ctx.font='bold 15px "Iowan Old Style",Gelasio,Georgia,serif'; ctx.fillText(selected.label,W/2,boxY+22);
+    ctx.font='italic 12px "Iowan Old Style",Gelasio,Georgia,serif'; ctx.globalAlpha=.72;
+    ctx.fillText(selected.note,W/2,boxY+42); ctx.globalAlpha=1;
+  }
+  ctx.textAlign='center'; ctx.fillStyle=C.ink; ctx.globalAlpha=.62;
+  ctx.font='13px "Iowan Old Style",Gelasio,Georgia,serif';
+  ctx.fillText(Input.touch?'tap a keepsake \u00b7 tap Adventures to leave':'\u2190 \u2192 browse \u00b7 SPACE inspect \u00b7 \u2193 return',
+    W/2,H-14-SAFE.b); ctx.globalAlpha=1;
+}
+
 /* ============================================================
    JIMOTHY HIMSELF
    A raccoon whose spine got compressed: the torso is short and
@@ -8875,6 +9262,7 @@ function drawBreadLocal(g){
 const LV = buildFerry();
 const G = {
   state:'menu', chapter:1, menuSel:0, beachFeed:0, time:0, clock:0, p:null, cam:{x:0,y:0}, shake:0, fade:0,
+  denSel:0, denNoteT:0, denHits:[],
   episode:0, pending:0, cardText:'', cardT:0, camLook:0, camLookT:0, camLookCur:0,
   camFocusX:0, camFocusOn:false, camFocusW:0, camFocusT:0,
   callText:'', callT:0, callTMax:0, callX:0, callY:0,
@@ -8888,6 +9276,8 @@ const G = {
   banner(text,life){ this.bannerText=text; this.bannerT=life||1.8; },
   finish(){
     if(this.state!=='playing') return;
+    if(this.chapter===1) DenSave.unlock('ferry-ticket');
+    if(this.chapter===2) DenSave.unlock('tractor-toy');
     this.p.state='win'; this.p.vx=0; this.p.cheerT=2;
     Sfx.win(); this.banner('',0);
     spawnP('heart',this.p.x+16,this.p.y,10,{ry:-90,rx:110,life:1.6,r:5});
@@ -8911,6 +9301,7 @@ const CHAPTERS=[
   {n:2, title:'The Bainbridge Adventure', sub:'Frog Rock \u00b7 Point Monroe \u00b7 Fay Bainbridge \u00b7 Grand Forest',
    objective:'Explore the beach and say hello.'}
 ];
+const MENU_DESTINATIONS=3;
 function chapterDef(n){ return CHAPTERS[clamp((n|0)-1,0,CHAPTERS.length-1)]; }
 
 /* the internal stages of the Bainbridge adventure */
@@ -8977,7 +9368,7 @@ function resetGame(chapter){
   G.p=makePlayer(120,FLOOR-STAND_H);
   G.p.respawn={x:130,y:FLOOR};
   G.objective = def.objective;
-  G.zoneName=''; 
+  G.zoneName='';
   G.says.length=0;
   G.bannerT=0; G.zoneT=0; G.curZone=null; G.fade=0; G.shake=0;
   G.cam.x=0; G.cam.y=100;
@@ -8991,17 +9382,34 @@ function updateGame(dt){
     if(hov>=0) G.menuSel=hov;
     /* consume the edges — a frame that runs several fixed steps must not
        apply the same press twice */
-    if(Input.navL){ G.menuSel=(G.menuSel+CHAPTERS.length-1)%CHAPTERS.length; Input.navL=false; }
-    if(Input.navR){ G.menuSel=(G.menuSel+1)%CHAPTERS.length; Input.navR=false; }
+    if(Input.navL){ G.menuSel=(G.menuSel+MENU_DESTINATIONS-1)%MENU_DESTINATIONS; Input.navL=false; }
+    if(Input.navR){ G.menuSel=(G.menuSel+1)%MENU_DESTINATIONS; Input.navR=false; }
     if(Input.jumpPressed || (Input.click && hov>=0)){
       Sfx.start(); syncMute();
       /* consume the press: the fixed-timestep loop can run several steps in
          one frame, and an unconsumed press would fall straight through the
          next state as well */
       Input.jumpPressed=false; Input.click=false;
-      resetGame(G.menuSel+1); G.state='playing';
-      Sfx.motif(true);
+      if(G.menuSel===2) enterDen();
+      else {
+        resetGame(G.menuSel+1); G.state='playing';
+        Sfx.motif(true);
+      }
     }
+    return;
+  }
+  if(G.state==='den'){
+    const decorations=denDecorations();
+    const hit=Input.click?denHit(Input.px,Input.py):-1;
+    if(hit===-2||Input.down){ leaveDen(); return; }
+    if(decorations.length){
+      if(Input.navL) G.denSel=(G.denSel+decorations.length-1)%decorations.length;
+      if(Input.navR) G.denSel=(G.denSel+1)%decorations.length;
+      if(hit>=0){ G.denSel=G.denHits[hit]?.index??G.denSel; G.denNoteT=4.5; Sfx.chime(); }
+      if(Input.jumpPressed){ G.denNoteT=4.5; Sfx.chime(); }
+      G.denSel=clamp(G.denSel,0,decorations.length-1);
+    }else G.denSel=0;
+    G.denNoteT=Math.max(0,G.denNoteT-dt);
     return;
   }
   if(G.state==='win'){
@@ -9113,6 +9521,7 @@ function render(){
   ctx.clearRect(0,0,W,H);
 
   if(G.state==='menu'){ drawMenu(G); drawPaper(); return; }
+  if(G.state==='den'){ drawDen(G); drawPaper(); return; }
 
   const p=G.p;
   const sh=G.shake;

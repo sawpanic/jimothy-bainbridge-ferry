@@ -148,6 +148,7 @@ function buildForest(){
   P('trailmarker',3080,FLOOR-116,42,116,false);
   SIGN(2890,FLOOR-150,'quiet now — eagles nesting');
   PICK(3186,FLOOR-76,'silverDollar');                // 11 — at the eagle viewpoint
+  PICK(3290,FLOOR-42,'eagleFeather');                // shed naturally below the nest
   TRIG(3120,150,(G)=>{
     G.camLook=-110; G.camLookT=3.6;
     Sfx.chime();

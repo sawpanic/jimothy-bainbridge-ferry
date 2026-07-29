@@ -1305,10 +1305,20 @@ function menuCards(){
   const cw=346, chh=236, gap=(W-2*cw)/3;
   return [{x:gap,y:212,w:cw,h:chh},{x:gap*2+cw,y:212,w:cw,h:chh}];
 }
+function denMenuCard(cards){
+  const stacked=W<H;
+  if(stacked){
+    const last=cards[1];
+    return {x:last.x,y:last.y+last.h+24,w:last.w,h:64};
+  }
+  return {x:W/2-150,y:Math.min(H-SAFE.b-74,cards[0].y+cards[0].h+14),w:300,h:48};
+}
 function menuHit(px,py){
   const cards=menuCards();
   for(let i=0;i<cards.length;i++){ const c=cards[i];
     if(px>c.x-8&&px<c.x+c.w+8&&py>c.y-8&&py<c.y+c.h+8) return i; }
+  const den=denMenuCard(cards);
+  if(px>den.x-8&&px<den.x+den.w+8&&py>den.y-8&&py<den.y+den.h+8) return 2;
   return -1;
 }
 function drawMenu(G){
@@ -1323,23 +1333,24 @@ function drawMenu(G){
   ctx.font='italic 19px "Iowan Old Style",Gelasio,Georgia,serif';
   ctx.fillText('the short-spine raccoon of Seattle',W/2,ty0+28);
   ctx.font='17px "Iowan Old Style",Gelasio,Georgia,serif'; ctx.globalAlpha=0.72;
-  ctx.fillText('Choose Jimothy\u2019s adventure',W/2,ty0+59);
+  ctx.fillText('Choose an adventure, or visit the den',W/2,ty0+59);
   ctx.restore();
   const cards=menuCards();
   for(let i=0;i<cards.length;i++){
     const c=cards[i], d=CHAPTERS[i];
     drawChapterCard(c.x,c.y,c.w,c.h,G.menuSel===i,d.title,d.sub,i,G.time);
   }
+  drawDenMenuCard(denMenuCard(cards),G.menuSel===2,G.time);
   ctx.save();
-  if(stacked) ctx.translate(W/2+118,Math.min(H-SAFE.b-40,cards[1].y+cards[1].h+118));
-  else ctx.translate(W-104,170);
-  ctx.scale(0.95,0.95); ctx.scale(-1,1);
+  if(stacked){ ctx.translate(W/2+126,ty0+88); ctx.scale(.62,.62); }
+  else { ctx.translate(W-104,170); ctx.scale(.95,.95); }
+  ctx.scale(-1,1);
   drawJimothy(ctx,{state:'idle',animT:G.time,facing:1,squash:1,stretch:1,chargeT:0,vx:0,vy:0,
     blink:(Math.sin(G.time*1.7)>0.985)?0.1:0,hasBag:false,hidden:false,invuln:0,wet:0});
   ctx.restore();
   ctx.save(); ctx.textAlign='center'; ctx.globalAlpha=0.62+Math.sin(G.time*3)*0.3;
   ctx.fillStyle=C.ink; ctx.font='16px "Iowan Old Style",Gelasio,Georgia,serif';
-  ctx.fillText(Input.touch?'tap a chapter to begin':'\u2190 \u2192 to choose  \u00b7  SPACE to begin',
+  ctx.fillText(Input.touch?'tap a chapter or the den':'\u2190 \u2192 to choose  \u00b7  SPACE to enter',
     W/2,H-14-SAFE.b-((padShown&&stacked)?120:0));
   ctx.restore();
 }

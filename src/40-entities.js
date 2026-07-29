@@ -154,8 +154,14 @@ function updateEntities(G,dt){
     if(Math.abs(k.x-p.x)>900) continue;
     if(rectHit(p,{x:k.x-9,y:k.y-9,w:26,h:26})){
       k.got=true;
-      if(k.kind==='shell'){ G.shells++; Sfx.snack(); spawnP('star',k.x+4,k.y+4,3,{ry:-70,rx:60,life:0.5,r:2.6}); }
-      else if(k.kind==='glass'){ G.glass++; Sfx.shiny(); spawnP('star',k.x+4,k.y+4,4,{ry:-80,rx:70,life:0.6,r:3}); }
+      if(k.kind==='shell'){
+        G.shells++; Sfx.snack(); spawnP('star',k.x+4,k.y+4,3,{ry:-70,rx:60,life:0.5,r:2.6});
+        if(G.chapter===2&&G.episode===2) DenSave.unlock('fay-shells');
+      }
+      else if(k.kind==='glass'){
+        G.glass++; recordDenPickup(k,'seaGlass');
+        Sfx.shiny(); spawnP('star',k.x+4,k.y+4,4,{ry:-80,rx:70,life:0.6,r:3});
+      }
       else if(k.kind==='bag'){
         p.hasBag=true; G.story=1; G.snacks+=3;
         G.objective='…those are your fries now.';
@@ -164,11 +170,19 @@ function updateEntities(G,dt){
         LV.entities.push({kind:'gull',mode:'steal',x:p.x+620,y:96,vx:0,vy:0,t:0,
                           w:30,h:22,flap:0,carry:false,dead:false,delay:1.1});
       }
-      else if(k.kind==='shiny'){ G.shinies++; Sfx.shiny(); spawnP('star',k.x+4,k.y+4,5,{ry:-90,rx:80,life:0.6,r:3.4}); }
+      else if(k.kind==='shiny'){
+        G.shinies++; recordDenPickup(k,'bottleCap');
+        Sfx.shiny(); spawnP('star',k.x+4,k.y+4,5,{ry:-90,rx:80,life:0.6,r:3.4});
+      }
       else if(k.kind==='silverDollar'){
-        G.silver++; Sfx.chime();
+        G.silver++; recordDenPickup(k,'silverDollar'); Sfx.chime();
         G.banner(G.silver>=SILVER_TOTAL?'every silver dollar on the island':'a silver dollar',1.8);
         spawnP('star',k.x+4,k.y+4,8,{ry:-110,rx:90,life:0.9,r:4});
+      }
+      else if(k.kind==='eagleFeather'){
+        DenSave.unlock('eagle-feather'); Sfx.chime();
+        G.banner('a feather below the viewpoint',2.2);
+        spawnP('star',k.x+4,k.y+4,7,{ry:-100,rx:80,life:0.8,r:3.6});
       }
       else if(k.kind==='apple'){
         G.apples=(G.apples||0)+1; Sfx.snack();
@@ -228,6 +242,7 @@ function updateBeachEntity(G,e,dt,i){
         G.story=1; G.bread+=1;
         G.objective='Reach the house ramp — try the driftwood swing.';
         G.banner('bread and butter',2.2); Sfx.chime();
+        DenSave.unlock('nancy-bread-plate');
         spawnP('heart',p.x+p.w/2,p.y-6,7,{ry:-80,rx:70,life:1.4,r:5});
         spawnP('crumb',p.x+p.w/2+10,p.y+6,4,{ry:-90,rx:60,life:0.7,r:3,col:'#e3c894'});
       }
