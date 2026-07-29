@@ -1,0 +1,392 @@
+/* ============================================================
+   GAME LOOP
+   ============================================================ */
+const LV = buildFerry();
+const G = {
+  state:'menu', chapter:1, menuSel:0, beachFeed:0, time:0, clock:0, p:null, cam:{x:0,y:0}, shake:0, fade:0,
+  episode:0, pending:0, cardText:'', cardT:0, camLook:0, camLookT:0, camLookCur:0,
+  camFocusX:0, camFocusOn:false, camFocusW:0, camFocusT:0,
+  callText:'', callT:0, callTMax:0, callX:0, callY:0,
+  call(text,x,y,life){ this.callText=text; this.callT=life||2.2; this.callTMax=life||2.2;
+                       this.callX=x; this.callY=y; },
+  snacks:0, shinies:0, shells:0, glass:0, bread:0, cones:0, berries:0, slugs:0, seen:0,
+  apples:0, silver:0, oops:0, story:0, exitOpen:false,
+  objective:'Follow your nose along the waterfront…', says:[], bannerText:'', bannerT:0,
+  zoneName:'', zoneT:0, curZone:null, voyage:0, rock:0,
+  say(text,x,y,life){ this.says.push({text,x,y,life:life||1.1,t:0}); if(this.says.length>7) this.says.shift(); },
+  banner(text,life){ this.bannerText=text; this.bannerT=life||1.8; },
+  finish(){
+    if(this.state!=='playing') return;
+    this.p.state='win'; this.p.vx=0; this.p.cheerT=2;
+    Sfx.win(); this.banner('',0);
+    spawnP('heart',this.p.x+16,this.p.y,10,{ry:-90,rx:110,life:1.6,r:5});
+    setTimeout(()=>{ G.state='win'; },1500);
+  }
+};
+
+/* ------------------------------------------------------------------
+   TWO CHAPTERS ONLY.
+
+   Chapter Two is one continuous Bainbridge adventure. Internally it is
+   built in EPISODES so each stretch of coast or forest can keep its own
+   sky and prop set, but the player never returns to the menu and never
+   sees a completion screen between them: finishing an episode hands
+   straight over to the next with a title card, and every counter, every
+   collectible and the running clock carry across untouched.
+   ------------------------------------------------------------------ */
+const CHAPTERS=[
+  {n:1, title:'The Bainbridge Ferry',   sub:'Seattle \u2192 Bainbridge Island',
+   objective:'Follow your nose along the waterfront\u2026'},
+  {n:2, title:'The Bainbridge Adventure', sub:'Frog Rock \u00b7 Point Monroe \u00b7 Fay Bainbridge \u00b7 Grand Forest',
+   objective:'Explore the beach and say hello.'}
+];
+function chapterDef(n){ return CHAPTERS[clamp((n|0)-1,0,CHAPTERS.length-1)]; }
+
+/* the internal stages of the Bainbridge adventure */
+const EPISODES=[
+  {build:buildShore,  title:'Point Monroe',   objective:'Explore the beach and say hello.'},
+  {build:buildSpit,   title:'Fay Bainbridge', objective:'Follow the spit to the far end.'},
+  {build:buildForest, title:'Grand Forest',   objective:'Up the trail, under the big trees.'}
+];
+
+function loadLevel(build){
+  spriteCache.clear(); parts.length=0;
+  const fresh=build();
+  for(const k in LV) if(!(k in fresh)) delete LV[k];
+  for(const k in fresh) LV[k]=fresh[k];
+  clearMarks(); seedTufts();
+}
+
+/* hand over to the next episode without breaking the run: same chapter,
+   same counters, same clock — only the ground under him changes */
+function startEpisode(n){
+  G.episode=n;
+  const ep=EPISODES[clamp(n-1,0,EPISODES.length-1)];
+  loadLevel(ep.build);
+  const sx=(LV.spawnX!==undefined)?LV.spawnX:120;
+  G.p=makePlayer(sx,FLOOR-STAND_H);
+  G.p.respawn={x:sx+10,y:FLOOR};
+  G.objective=ep.objective;
+  G.cardText=ep.title; G.cardT=n>1?3.0:0;
+  if(G.cardT>0) Sfx.motif(true);                 // the little travelling theme
+  G.says.length=0; G.bannerT=0; G.zoneT=0; G.curZone=null; G.shake=0;
+  G.camLook=0; G.camLookT=0; G.camLookCur=0;
+  G.camFocusX=0; G.camFocusOn=false; G.camFocusW=0; G.camFocusT=0;
+  G.callT=0; G.callText='';
+  G.fade=n>1?1.0:0;
+  G.cam.x=0; G.cam.y=100;
+  G.state='playing';
+}
+/* Requested from anywhere — including from inside the entity loop, which is
+   why it only ever QUEUES the change. Swapping the level mid-iteration would
+   pull the array out from under whatever is still being updated. */
+function nextEpisode(){
+  if(G.chapter!==2){ G.finish(); return; }
+  if(G.episode>=EPISODES.length){ G.finish(); return; }
+  G.pending=G.episode+1;
+}
+
+function resetGame(chapter){
+  G.chapter = clamp(chapter||1,1,CHAPTERS.length);
+  const def=chapterDef(G.chapter);
+  G.snacks=0; G.shinies=0; G.shells=0; G.glass=0; G.bread=0; G.oops=0; G.story=0; G.exitOpen=false; G.clock=0;
+  G.cones=0; G.berries=0; G.slugs=0; G.seen=0; G.apples=0; G.silver=0;
+  G.cardText=''; G.cardT=0; G.camLook=0; G.camLookT=0; G.camLookCur=0;
+  G.camFocusX=0; G.camFocusOn=false; G.camFocusW=0; G.camFocusT=0;
+  if(G.chapter===2){
+    G.says.length=0;
+    G.bannerT=0; G.zoneT=0; G.curZone=null; G.fade=0; G.shake=0;
+    startEpisode(1);
+    return;
+  }
+  G.episode=0;
+  loadLevel(buildFerry);
+  G.p=makePlayer(120,FLOOR-STAND_H);
+  G.p.respawn={x:130,y:FLOOR};
+  G.objective = def.objective;
+  G.zoneName=''; 
+  G.says.length=0;
+  G.bannerT=0; G.zoneT=0; G.curZone=null; G.fade=0; G.shake=0;
+  G.cam.x=0; G.cam.y=100;
+}
+
+function updateGame(dt){
+  G.time+=dt;
+  const p=G.p;
+  if(G.state==='menu'){
+    const hov=menuHit(Input.px,Input.py);
+    if(hov>=0) G.menuSel=hov;
+    /* consume the edges — a frame that runs several fixed steps must not
+       apply the same press twice */
+    if(Input.navL){ G.menuSel=(G.menuSel+CHAPTERS.length-1)%CHAPTERS.length; Input.navL=false; }
+    if(Input.navR){ G.menuSel=(G.menuSel+1)%CHAPTERS.length; Input.navR=false; }
+    if(Input.jumpPressed || (Input.click && hov>=0)){
+      Sfx.start(); syncMute();
+      /* consume the press: the fixed-timestep loop can run several steps in
+         one frame, and an unconsumed press would fall straight through the
+         next state as well */
+      Input.jumpPressed=false; Input.click=false;
+      resetGame(G.menuSel+1); G.state='playing';
+      Sfx.motif(true);
+    }
+    return;
+  }
+  if(G.state==='win'){
+    /* SPACE / click carries straight on into the next chapter; the menu is
+       always one key away for anyone who would rather choose. */
+    if(Input.navL||Input.navR){
+      Sfx.start(); syncMute();
+      Input.navL=Input.navR=false;
+      G.menuSel=G.chapter-1; G.state='menu';
+    } else if(Input.jumpPressed||Input.click){
+      Sfx.start(); syncMute();
+      Input.jumpPressed=false; Input.click=false;
+      if(G.chapter<CHAPTERS.length){ resetGame(G.chapter+1); }
+      else { G.menuSel=0; G.state='menu'; }
+    }
+    for(let i=G.says.length-1;i>=0;i--){ const s=G.says[i]; s.t+=dt; s.life-=dt; s.y-=12*dt; if(s.life<=0) G.says.splice(i,1); }
+    return;
+  }
+  G.clock+=dt;
+  updatePlayer(G,dt);
+  updateEntities(G,dt);
+  updateParts(dt);
+  updateTufts(dt);
+  if(G.pending){ const n=G.pending; G.pending=0; Sfx.chime(); startEpisode(n); return; }
+
+  /* triggers */
+  for(const t of LV.triggers){
+    if(t.cool>0){ t.cool-=dt; if(t.cool<=0) t.fired=false; continue; }
+    if(!t.fired && p.x+p.w>t.x && p.x<t.x+t.w){
+      t.fired=true;
+      const r=t.fn(G);
+      if(r==='retry') t.cool=1.8;
+    }
+  }
+  /* checkpoints */
+  for(const cp of LV.checkpoints){
+    if(!cp.got && p.x+p.w/2>cp.x && Math.abs(p.y+p.h-cp.y)<160){
+      cp.got=true; p.respawn={x:cp.x,y:cp.y};
+      spawnP('star',cp.x,cp.y-14,6,{ry:-90,rx:60,life:0.7,r:3.4});
+      Sfx.shiny();
+    }
+  }
+  /* says */
+  for(let i=G.says.length-1;i>=0;i--){ const s=G.says[i]; s.t+=dt; s.life-=dt; s.y-=12*dt; if(s.life<=0) G.says.splice(i,1); }
+  if(G.bannerT>0) G.bannerT-=dt;
+  if(G.zoneT>0) G.zoneT-=dt;
+  if(G.cardT>0) G.cardT-=dt;
+  if(G.callT>0) G.callT-=dt;
+  G.fade=Math.max(0,G.fade-dt*1.6);
+  G.shake=Math.max(0,G.shake-dt*26);
+
+  /* zone bookkeeping */
+  const z=zoneAt(p.x+p.w/2);
+  /* an episode card already names the place — do not queue a zone title behind it */
+  if(z!==G.curZone){ G.curZone=z; G.zoneName=z.name; G.zoneT=(G.cardT>0)?0:3.2; }
+  G.voyage=clamp((p.x-1900)/(10100-1900),0,1);
+  G.rock=Math.sin(G.time*0.62)*1.0+Math.sin(G.time*0.37+1.3)*0.55;
+
+  /* camera */
+  /* how far below the beach line the view may reach; 667 reproduces the
+     original framing exactly on a 16:9 screen */
+  const CAM_BOT=FLOOR+237;
+  /* the cinematic focus: for a scene that is not about where Jimothy is
+     standing, the camera eases toward a world point and back again */
+  /* a focus with a timer releases itself; the boat sets camFocusOn every
+     frame and so holds the camera for as long as its scene runs */
+  if(G.camFocusT>0){ G.camFocusT-=dt; if(G.camFocusT<=0) G.camFocusOn=false; }
+  G.camFocusW=lerp(G.camFocusW, G.camFocusOn?1:0, 1-Math.pow(0.06,dt));
+  let txRaw=p.x+p.w/2+p.facing*48+clamp(p.vx*0.22,-64,64)-VW/2;
+  if(G.camFocusW>0.001) txRaw=lerp(txRaw, G.camFocusX-VW/2, G.camFocusW);
+  const tx=clamp(txRaw,(LV.minX!==undefined?LV.minX:-60), LV.width-VW+40);
+  /* the look-up beats: the camera eases upward for a moment at the biggest
+     trees, then settles back on its own */
+  if(G.camLookT>0){ G.camLookT-=dt; if(G.camLookT<=0) G.camLook=0; }
+  G.camLookCur=lerp(G.camLookCur,G.camLook,1-Math.pow(0.02,dt));
+  const tyMax=CAM_BOT-VH;
+  const ty=clamp(p.y-VH*0.617, Math.min(-96,tyMax), tyMax)+G.camLookCur;
+  G.cam.x=lerp(G.cam.x,tx,1-Math.pow(0.001,dt));
+  G.cam.y=lerp(G.cam.y,ty,1-Math.pow(0.006,dt));
+
+  /* audio bed */
+  const zb=zoneBlend(p.x+p.w/2);
+  if(LV.theme==='beach') Sfx.ambience(0.30+drizzleAmt()*0.5,0);
+  else if(LV.theme==='forest') Sfx.ambience(0.16,0);
+  else if(LV.theme==='wildbeach') Sfx.ambience(0.42+drizzleAmt()*0.5,0);
+  else Sfx.ambience(zb.rain, p.x>2200?1:0.35);
+  /* the loose sounds of the place: a far gull, a gust in the dune grass,
+     a woodpecker somewhere back in the timber */
+  G.ambNext=(G.ambNext===undefined?4:G.ambNext)-dt;
+  if(G.ambNext<=0){
+    if(LV.theme==='beach'){ Sfx.gullFar(); G.ambNext=6+Math.random()*10; }
+    else if(LV.theme==='wildbeach'){ (Math.random()<0.55?Sfx.gust():Sfx.gullFar()); G.ambNext=7+Math.random()*11; }
+    else if(LV.theme==='forest'){ Sfx.woodpecker(); G.ambNext=10+Math.random()*13; }
+    else { if(!zb.zone.interior) Sfx.gullFar(); G.ambNext=8+Math.random()*10; }
+  }
+}
+
+function render(){
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+
+  if(G.state==='menu'){ drawMenu(G); drawPaper(); return; }
+
+  const p=G.p;
+  const sh=G.shake;
+  const camx=Math.round(G.cam.x + (sh?rnd(-sh,sh):0));
+  const camy=Math.round(G.cam.y + (sh?rnd(-sh,sh):0) + G.rock*1.4);
+  const zb=zoneBlend(p.x+p.w/2);
+
+  if(LV.theme==='beach') drawBeachSky(camx,camy,G.rock);
+  else if(LV.theme==='forest') drawForestSky(camx,camy,G.rock);
+  else if(LV.theme==='wildbeach') drawWildSky(camx,camy,G.rock);
+  else { drawSkyAndSea(camx,camy,G.voyage,G.rock); drawInterior(zb.interior,zb.zone); }
+
+  ctx.save();
+  ctx.scale(ZOOM,ZOOM);
+  ctx.translate(-camx,-camy);
+  if(LV.theme==='ferry') drawInteriorDeco(camx,zb.interior,zb.zone,G.voyage,G.rock);
+  drawProps(camx,false);
+  drawGeometry(camx);
+  drawMarks(camx);
+  drawSigns(camx,G);
+  drawFields(G,camx);
+  drawPickups(G,camx);
+  drawEntities(G,camx);
+
+  // Jimothy
+  ctx.save();
+  if(p.invuln>0 && Math.floor(G.time*20)%2===0) ctx.globalAlpha=0.42;
+  ctx.translate(p.x+p.w/2, p.y+p.h);
+  drawJimothy(ctx,p);
+  ctx.restore();
+
+  drawParts();
+  drawSays(G);
+  drawProps(camx,true);
+  drawTufts(camx);
+  ctx.restore();
+
+  if(POST.weather) drawWeather(G,zb.rain+drizzleAmt(),camx);
+  drawGrade();
+  drawPaper();
+  if(G.state!=='win') drawHUD(G);
+
+  if(G.fade>0){ ctx.save(); ctx.globalAlpha=clamp(G.fade,0,1); ctx.fillStyle=C.paper; ctx.fillRect(0,0,W,H); ctx.restore(); }
+  if(G.state==='win') drawWin(G);
+  drawPostDebug();
+}
+
+/* ---------- main loop ---------- */
+let last=performance.now(), acc=0;
+const STEP=1/60;
+/* adaptive quality: a long stretch of missed frames sheds the soft washes
+   first and keeps the ink. Hysteresis so it never flickers. */
+let _ftEma=16, _lowqT=0;
+function frame(now){
+  requestAnimationFrame(frame);
+  let dt=(now-last)/1000; last=now;
+  if(document.hidden){ acc=0; return; }
+  if(dt>0.25) dt=0.25;
+  _ftEma=_ftEma*0.95+Math.min(dt*1000,120)*0.05;
+  if(!LOWQ && _ftEma>42){ _lowqT+=dt; if(_lowqT>3){ LOWQ=true; _lowqT=0; } }
+  else if(LOWQ && _ftEma<24){ _lowqT+=dt; if(_lowqT>6){ LOWQ=false; _lowqT=0; } }
+  else _lowqT=Math.max(0,_lowqT-dt);
+  acc+=dt;
+  let steps=0;
+  while(acc>=STEP && steps<5){ updateGame(STEP); acc-=STEP; steps++; }
+  if(steps>=5) acc=0;
+  /* Edge-triggered inputs are only consumed by simulation steps. On a
+     display running faster than 60 Hz, many rAF frames run ZERO steps —
+     clearing on those frames ate real key presses and screen taps. */
+  if(steps>0){ Input.jumpPressed=false; Input.anyPressed=false; Input.click=false; Input.navL=false; Input.navR=false; }
+  render();
+}
+
+/* ---------- boot / layout ----------
+   The game now OWNS the whole screen. The logical canvas takes the exact
+   aspect of the viewport (within sane limits), so there is no letterbox on
+   any phone: landscape keeps the designed world-height and shows a wider
+   slice of world, portrait keeps a designed world-width and opens up the
+   sky. The touch controls float over the picture, inside the safe area, so
+   nothing collides with the Dynamic Island or the home indicator.        */
+function safeInsets(){
+  const cs=getComputedStyle(document.getElementById('safe'));
+  return { t:parseFloat(cs.paddingTop)||0,  r:parseFloat(cs.paddingRight)||0,
+           b:parseFloat(cs.paddingBottom)||0, l:parseFloat(cs.paddingLeft)||0 };
+}
+function fit(){
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const vv=window.visualViewport;
+  const availW=Math.max(120,Math.round(vv?vv.width :innerWidth));
+  const availH=Math.max(120,Math.round(vv?vv.height:innerHeight));
+  const aspect=availW/availH;
+
+  /* pick the logical canvas size from the screen's own shape */
+  if(aspect>=1){ H=540; W=Math.round(clamp(540*aspect,700,1560)); }
+  else         { W=560; H=Math.round(clamp(560/aspect,700,1560)); }
+  VW=W/ZOOM; VH=H/ZOOM;
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+
+  /* the canvas covers the viewport exactly; only absurd aspect ratios
+     (beyond the clamps above) get centred bars */
+  const target=W/H;
+  let cw=availW, chh=availH;
+  if(aspect>target+0.001) cw=Math.round(availH*target);
+  else if(aspect<target-0.001) chh=Math.round(availW/target);
+  const cx=Math.round((availW-cw)/2), cy=Math.round((availH-chh)/2);
+  cv.style.width=cw+'px'; cv.style.height=chh+'px';
+  cv.style.left=cx+'px';  cv.style.top=cy+'px';
+
+  /* safe-area insets, converted into logical canvas units for the HUD */
+  const si=safeInsets();
+  const k=W/cw;
+  SAFE.t=si.t*k; SAFE.r=si.r*k; SAFE.b=si.b*k; SAFE.l=si.l*k;
+
+  const portrait=availH>availW*1.02;
+  const gap=Math.max(9,Math.round(Math.min(availW,availH)*0.034));
+  const B  =Math.round(clamp(Math.min(availW,availH)*(portrait?0.19:0.170),52,96));
+  const BJ =Math.round(B*1.18);
+  const place=(id,l,t,w,h,fs)=>{
+    const e=document.getElementById(id);
+    e.style.left=Math.round(l)+'px'; e.style.top=Math.round(t)+'px';
+    e.style.width=Math.round(w)+'px'; e.style.height=Math.round(h)+'px';
+    e.style.fontSize=Math.round(fs)+'px';
+  };
+  /* thumbs: movement on the left, drop + HOP on the right, floating over
+     the game just above the home indicator */
+  const rowY=availH-si.b-gap*1.4-BJ;
+  const midY=rowY+(BJ-B)/2;
+  place('bL', si.l+gap,                     midY, B, B, B*0.36);
+  place('bR', si.l+gap+B+gap*0.6,           midY, B, B, B*0.36);
+  place('bJ', availW-si.r-gap-BJ,           rowY, BJ,BJ,BJ*0.20);
+  place('bD', availW-si.r-gap-BJ-gap*0.6-B, midY, B, B, B*0.36);
+  place('mute', availW-si.r-10-Math.max(34,B*0.46), si.t+10,
+        Math.max(34,B*0.46), Math.max(34,B*0.46), Math.max(15,B*0.20));
+
+  ctx.lineJoin='round'; ctx.lineCap='round';
+}
+addEventListener('resize',fit);
+addEventListener('orientationchange',()=>{ fit(); setTimeout(fit,260); });
+if(window.visualViewport){
+  visualViewport.addEventListener('resize',fit);
+  visualViewport.addEventListener('scroll',fit);
+}
+/* iOS only starts audio inside a gesture — take the very first one we see */
+(function(){
+  const unlock=()=>{ Sfx.start(); syncMute();
+    removeEventListener('pointerdown',unlock); removeEventListener('touchstart',unlock);
+    removeEventListener('keydown',unlock); };
+  addEventListener('pointerdown',unlock,{passive:true});
+  addEventListener('touchstart',unlock,{passive:true});
+  addEventListener('keydown',unlock,{passive:true});
+})();
+booted=true;
+fit();
+setTimeout(fit,180);
+resetGame(1);
+G.state='menu';
+syncMute();
+requestAnimationFrame(frame);
