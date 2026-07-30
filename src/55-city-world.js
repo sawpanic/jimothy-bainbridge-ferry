@@ -345,7 +345,7 @@ function drawPorchSwingBackdrop(pr){
   g.restore();
 }
 
-function drawAdjacentRoofHouse(pr){
+function drawAdjacentRoofHouse(pr,G){
   const g=ctx; g.save(); g.translate(pr.x,pr.y);
   const W2=pr.w, H2=pr.h;
   g.fillStyle='#6c8179'; g.strokeStyle=C.ink; g.lineWidth=3.2;
@@ -364,10 +364,49 @@ function drawAdjacentRoofHouse(pr){
   }
   g.fillStyle='#5d5c53'; g.strokeStyle=C.ink; g.lineWidth=3;
   g.fillRect(W2*.48,H2*.01,70,H2*.25); g.strokeRect(W2*.48,H2*.01,70,H2*.25);
-  for(const x of [W2*.13,W2*.40,W2*.70]){
-    g.fillStyle='#c8d6ce'; g.fillRect(x,H2*.61,145,98); g.strokeRect(x,H2*.61,145,98);
+  for(let i=0;i<3;i++){
+    const x=[W2*.13,W2*.40,W2*.70][i];
+    g.fillStyle=['#b7d0cc','#c9d2c4','#afc8c7'][i]; g.fillRect(x,H2*.61,145,98); g.strokeRect(x,H2*.61,145,98);
     g.beginPath(); g.moveTo(x+72,H2*.61); g.lineTo(x+72,H2*.61+98); g.stroke();
+    g.save(); g.globalAlpha=.34; g.fillStyle='#eef1d9';
+    g.beginPath(); g.moveTo(x+8,H2*.63); g.lineTo(x+56,H2*.63); g.lineTo(x+18,H2*.86); g.closePath(); g.fill();
+    g.restore();
   }
+  /* Rain-dark gutters, moss tufts, and ivy keep the optional roof route
+     recognisably lush even where the player is moving quickly. */
+  g.strokeStyle='#303a38'; g.lineWidth=7; g.lineCap='round';
+  for(const r of roofs){
+    g.beginPath(); g.moveTo(r[0]+12,r[1]+r[3]); g.lineTo(r[0]+r[2]-12,r[1]+r[3]); g.stroke();
+  }
+  for(const x of [W2*.10,W2*.57,W2*.91]){
+    g.lineWidth=8; g.beginPath(); g.moveTo(x,H2*.56); g.lineTo(x,H2*.96); g.stroke();
+    g.strokeStyle='#51685a'; g.lineWidth=3;
+    for(let y=H2*.58;y<H2*.96;y+=25){
+      g.beginPath(); g.moveTo(x-2,y); g.quadraticCurveTo(x-22,y-13,x-34,y+5); g.stroke();
+      g.beginPath(); g.moveTo(x+2,y+8); g.quadraticCurveTo(x+21,y-6,x+30,y+14); g.stroke();
+    }
+    g.strokeStyle='#303a38';
+  }
+  for(let i=0;i<38;i++){
+    const x=26+hash01(i*17+pr.seed)*(W2-70);
+    const roofY=H2*(.20+.20*hash01(i*5+4));
+    g.strokeStyle=i%4?'#5f805d':'#91a360'; g.lineWidth=2.2;
+    g.beginPath(); g.moveTo(x,roofY+20); g.quadraticCurveTo(x+hash(i)*9,roofY+6,x+hash(i*3)*13,roofY); g.stroke();
+    if(i%5===0){
+      g.fillStyle='#93a867'; g.beginPath(); g.ellipse(x+hash(i)*8,roofY+4,8,3,hash(i),0,6.3); g.fill();
+    }
+  }
+  /* A small grey squirrel watches Jimothy, then flicks its tail as he nears. */
+  const sx=W2*.73, sy=H2*.39;
+  const near=clamp(1-Math.abs((G.p.x+G.p.w/2)-(pr.x+sx))/260,0,1);
+  g.save(); g.translate(sx,sy-near*7);
+  g.fillStyle='#6a6d63'; g.strokeStyle=C.ink; g.lineWidth=2;
+  g.beginPath(); g.ellipse(0,8,15,10,-.15,0,6.3); g.fill(); g.stroke();
+  g.beginPath(); g.arc(13,-1,8,0,6.3); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(14,-7); g.lineTo(17,-16); g.lineTo(21,-6); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.ellipse(-19,-1,11,25,-1.0-near*Math.sin(G.time*7)*.35,0,6.3); g.fill(); g.stroke();
+  g.fillStyle=C.ink; g.beginPath(); g.arc(16,-2,1.5,0,6.3); g.fill();
+  g.restore();
   g.restore();
 }
 
@@ -394,6 +433,18 @@ function drawDownspoutRun(pr,G){
   for(let i=0;i<5;i++){ const t=(G.time*.42+i*.21)%1; g.beginPath(); g.moveTo(x+2,pr.y+36+t*pr.h*.55); g.lineTo(x+2,pr.y+48+t*pr.h*.55); g.stroke(); }
   g.globalAlpha=1;
   cityHydrangea(g,pr.x+pr.w*.74,pr.y+pr.h,72,pr.seed);
+  /* A dry maple leaf becomes a tiny boat and keeps pace through the gutter,
+     turning the existing current into a legible little race. */
+  const playerX=G.p.x+G.p.w/2;
+  if(playerX>pr.x-180&&playerX<pr.x+pr.w+220){
+    const q=clamp((playerX-pr.x)/pr.w,0,1);
+    const lx=lerp(x+4,pr.x+pr.w*.84,q),ly=lerp(pr.y+pr.h*.72,pr.y+pr.h*.86,q);
+    g.save(); g.translate(lx,ly-5); g.rotate(.24+Math.sin(G.time*5)*.08);
+    g.fillStyle='#d18a3d'; g.strokeStyle=C.ink; g.lineWidth=1;
+    g.beginPath(); g.moveTo(0,-7); g.lineTo(5,-1); g.lineTo(2,7);
+    g.lineTo(-5,3); g.lineTo(-4,-3); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+  }
   g.restore();
 }
 
@@ -410,7 +461,8 @@ function drawPinwheelGarden(pr,G){
 
 function drawSheetGhostGarden(pr,G){
   const g=ctx, near=clamp(1-Math.abs((G.p.x+G.p.w/2)-(pr.x+pr.w/2))/(pr.w*.72),0,1);
-  const lift=near*(18+Math.sin(G.time*5)*7);
+  const peek=clamp((G.ghostPeekT||0)/.6,0,1);
+  const lift=near*(18+Math.sin(G.time*5)*7)+peek*42;
   g.save(); g.strokeStyle='#5f4b36'; g.lineWidth=9; g.lineCap='round';
   g.beginPath(); g.moveTo(pr.x+pr.w*.50,pr.y+pr.h); g.lineTo(pr.x+pr.w*.53,pr.y+18); g.stroke();
   g.fillStyle='#f1eee5'; g.strokeStyle=C.ink; g.lineWidth=2.3;
@@ -422,7 +474,7 @@ function drawSheetGhostGarden(pr,G){
   g.fillStyle=C.ink; g.globalAlpha=.7;
   for(const dx of [-18,18]){ g.beginPath(); g.ellipse(pr.x+pr.w*.49+dx,pr.y+72-lift,4.2,6,0,0,6.3); g.fill(); }
   g.globalAlpha=1;
-  if(near>.18) citySkeletonCritter(g,pr.x+pr.w*.56,pr.y+pr.h-8,near*.78);
+  if(near>.18||peek>0) citySkeletonCritter(g,pr.x+pr.w*.56,pr.y+pr.h-8,Math.max(near*.78,peek));
   g.restore();
 }
 
@@ -749,6 +801,18 @@ function drawPorchSwing(e,G){
   for(let x=-54;x<=54;x+=18){ g.beginPath(); g.moveTo(x,-16); g.lineTo(x,14); g.stroke(); }
   g.strokeStyle=C.ink; g.lineWidth=4; g.beginPath(); g.moveTo(-66,-17); g.lineTo(-78,-42); g.moveTo(66,-17); g.lineTo(78,-42); g.stroke();
   g.restore();
+  const close=Math.abs((G.p.x+G.p.w/2)-e.x)<520;
+  if(close&&e.targetX!==undefined){
+    g.save();
+    g.globalAlpha=.42+.16*Math.sin(G.time*5);
+    g.strokeStyle='#f4d98d'; g.lineWidth=2.6; g.setLineDash([10,9]);
+    g.beginPath(); g.moveTo(s[0]+24,s[1]-30);
+    g.quadraticCurveTo((s[0]+e.targetX)/2,s[1]-190,e.targetX,e.targetY-18); g.stroke();
+    g.setLineDash([]);
+    g.fillStyle='#f6dea0'; g.strokeStyle=C.ink; g.lineWidth=1.2;
+    g.beginPath(); g.arc(e.targetX,e.targetY-18,7+Math.sin(G.time*4)*1.4,0,6.3); g.fill(); g.stroke();
+    g.restore();
+  }
   if(e.rider&&e.av>.45&&e.ang>.16){
     g.save(); g.globalAlpha=.62+.25*Math.sin(G.time*11); g.strokeStyle='#f5e6b8'; g.lineWidth=3;
     const ax=s[0]+78, ay=s[1]-58;
@@ -800,7 +864,7 @@ function drawCityProp(pr,G){
     case 'mossTerrace': drawMossTerrace(pr); break;
     case 'blueberryBush': drawBlueberryBush(pr,G); break;
     case 'porchSwingBackdrop': drawPorchSwingBackdrop(pr); break;
-    case 'adjacentRoofHouse': drawAdjacentRoofHouse(pr); break;
+    case 'adjacentRoofHouse': drawAdjacentRoofHouse(pr,G); break;
     case 'roofLeaves': drawRoofLeaves(pr,G); break;
     case 'downspoutRun': drawDownspoutRun(pr,G); break;
     case 'pinwheelGarden': drawPinwheelGarden(pr,G); break;
@@ -905,13 +969,45 @@ function drawCityProp(pr,G){
       g.save(); inkRect(g,pr.x,pr.y,pr.w,pr.h,pr.seed,'#526268',C.ink,2.1,1,4); g.restore(); break;
     case 'historicAquarium':
       g.save(); g.translate(pr.x,pr.y); g.scale(pr.w/2040,pr.h/358);
-      g.fillStyle='#5b686b'; g.strokeStyle=C.ink; g.lineWidth=4;
+      g.fillStyle='#59676a'; g.strokeStyle=C.ink; g.lineWidth=4;
       g.fillRect(120,82,1770,236); g.strokeRect(120,82,1770,236);
       g.fillStyle='#3e4a4e'; g.beginPath(); g.moveTo(80,82); g.lineTo(560,12); g.lineTo(1940,82); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle='#b6c7c3'; g.globalAlpha=0.72;
-      for(let x=210;x<1820;x+=140){ g.fillRect(x,140,82,74); g.globalAlpha=1; g.strokeRect(x,140,82,74); g.globalAlpha=0.72; }
+      /* Exposed pier ribs and rain streaks give the long public facade a
+         handmade waterfront cadence without copying signage or branding. */
+      g.strokeStyle='#242d30'; g.lineWidth=5;
+      for(let x=160;x<1900;x+=154){
+        g.beginPath(); g.moveTo(x,82); g.lineTo(x+34,28); g.lineTo(x+76,82); g.stroke();
+      }
+      g.strokeStyle='rgba(212,229,224,.28)'; g.lineWidth=2;
+      for(let x=145;x<1880;x+=92){
+        const drift=10+hash01(x)*45; g.beginPath(); g.moveTo(x,94); g.lineTo(x+3,94+drift); g.stroke();
+      }
+      for(let i=0,x=190;x<1835;x+=134,i++){
+        g.fillStyle=['#9abfbe','#b9cbc2','#89adb1','#c5d3c6'][i%4]; g.globalAlpha=.82;
+        g.fillRect(x,132,88,82); g.globalAlpha=1; g.strokeStyle=C.ink; g.lineWidth=3; g.strokeRect(x,132,88,82);
+        g.save(); g.globalAlpha=.36; g.fillStyle='#eef1d9';
+        g.beginPath(); g.moveTo(x+7,137); g.lineTo(x+53,137); g.lineTo(x+18,204); g.closePath(); g.fill(); g.restore();
+        g.strokeStyle='#596e6e'; g.lineWidth=2; g.beginPath(); g.moveTo(x+44,134); g.lineTo(x+44,212); g.stroke();
+      }
+      g.globalAlpha=1;
+      /* Ropes, buoys, and tide-life silhouettes add small readable events
+         along the route while leaving every collision surface unobscured. */
+      g.strokeStyle='#4c4035'; g.lineWidth=4;
+      for(let i=0;i<6;i++){
+        const x=250+i*292, len=28+(i%3)*13;
+        g.beginPath(); g.moveTo(x,89); g.quadraticCurveTo(x+19,105,x+7,113+len); g.stroke();
+        g.fillStyle=i%2?'#d19a48':'#b65f43'; g.beginPath(); g.ellipse(x+7,118+len,10,14,.1,0,6.3); g.fill(); g.stroke();
+      }
+      g.fillStyle='#304d49'; g.globalAlpha=.65;
+      for(let i=0;i<9;i++){
+        const x=170+i*205, y=263+(i%2)*9;
+        g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo(x+26,y-20,x+52,y);
+        g.quadraticCurveTo(x+26,y+11,x,y); g.fill();
+      }
       g.globalAlpha=1;
       g.fillStyle='#725b43'; g.fillRect(80,300,1860,38); g.strokeRect(80,300,1860,38);
+      g.strokeStyle='#3e332b'; g.lineWidth=5;
+      for(let x=110;x<1940;x+=92){ g.beginPath(); g.moveTo(x,302); g.lineTo(x+hash(x)*8,356); g.stroke(); }
       g.restore(); break;
     case 'pierPilings':
       g.save(); g.strokeStyle=C.ink; g.lineWidth=17;

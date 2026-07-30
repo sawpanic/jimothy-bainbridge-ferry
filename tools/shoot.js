@@ -123,7 +123,7 @@ fs.mkdirSync(outdir, { recursive: true });
     reg('neighbor_blue_tall', () => drawNeighborKid({x:0,y:-126,h:126,variant:'blueTall',face:1,wave:1,tableau:false}, G), 2.5, 240, 340);
     reg('neighbor_blue_dark', () => drawNeighborKid({x:0,y:-108,h:108,variant:'blueDark',face:1,wave:1,tableau:false}, G), 2.7, 240, 340);
     reg('neighbor_blue_sandy',() => drawNeighborKid({x:0,y:-92,h:92,variant:'blueSandy',face:1,wave:1,tableau:false}, G), 3.0, 240, 340);
-    reg('neighbor_yellow',    () => drawNeighborKid({x:0,y:-68,h:68,variant:'yellowCurls',face:1,wave:1,tableau:false}, G), 3.5, 240, 340);
+    reg('neighbor_yellow',    () => drawNeighborKid({x:0,y:-84,h:84,variant:'yellowCurls',face:1,wave:1,tableau:false}, G), 3.5, 240, 340);
     reg('eagle_soar',() => drawEagle({x:0,y:0,mode:'soar',flap:2,face:1}, t), 5, 260, 200);
     reg('eagle_perch',()=> drawEagle({x:0,y:0,mode:'perch',h:26,look:0.5,ruffle:0,face:1}, t), 5, 240, 150);
     reg('seal_haul', () => drawSeal({x:0,y:0,mode:'haul',face:1,lift:1,breathe:0.5,look:1}, t), 5, 240, 200);

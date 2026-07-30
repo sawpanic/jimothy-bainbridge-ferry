@@ -11,6 +11,7 @@ const FURP='#d6cfbe';   // palest cheek fringe
 const FURD='#5f594f';   // shading
 const FURX='#17150f';   // legs, mask, tail bands — near black
 const FACE='#e9e3d3';   // muzzle + brow band
+let JIMOTHY_PAW_STAIN=0;
 
 /* a soft closed blob through a point ring */
 function blobPath(g,pts,seed,amp){
@@ -62,6 +63,11 @@ function limb(g,hx,hy,fx,fy,bend,thick,col,pawAng){
     g.lineTo(1.2+Math.cos(a)*3.4,-0.4+Math.sin(a)*3.0+1.4); g.stroke();
   }
   g.globalAlpha=1;
+  if(JIMOTHY_PAW_STAIN>0){
+    g.fillStyle='#625397'; g.globalAlpha=.38+.42*JIMOTHY_PAW_STAIN;
+    g.beginPath(); g.ellipse(1.5,-.1,thick*.9,thick*.48,0,0,6.3); g.fill();
+    g.globalAlpha=1;
+  }
   g.restore();
 }
 /* the little tail: a fluffy striped nub, low on the rump */
@@ -137,6 +143,7 @@ function stride(u,fwd,lift){
 /* the whole animal, drawn from the feet up. origin = between the paws */
 function drawJimothy(g,p){
   const t=p.animT||0, face=p.facing||1;
+  JIMOTHY_PAW_STAIN=clamp((p.berryPawsT||0)/6,0,1);
   /* idle poses override the physics state for drawing only */
   const waving=(p.waveT||0)>0;
   let st=p.state||'idle';

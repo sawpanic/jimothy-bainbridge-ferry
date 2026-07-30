@@ -13,7 +13,16 @@ bushes, a working porch swing-to-mossy-roof route, animated yard decorations,
 elastic webs, puddles, wildlife, tide life, a responsive Oculus ray, jelly
 springs, and harbor spray make each block playable. Four anonymous neighborhood
 friends wave from different decorated blocks. Pause or loaf near each one and
-Jimothy waves back.
+Jimothy waves back. Ducking reveals the sheet ghost's tiny skeleton, and a
+friendly waterfront crab copies three left-right turns into a dance.
+
+Chapter One also has a small persistent discovery loop: three blueberry
+patches complete one of six pocket finds, while the roof run, three-note
+pinwheel chord, aquarium bubble guide, and hop-to-the-ferry-horn response make
+four memory stamps. The HUD shows both sets without blocking the continuous
+sidewalk route. Completing all six finds and four moments earns an
+after-the-rain treasure tin in Jimothy's Den; every unlock is replay-safe and
+survives reloads.
 
 **Play:** open `dist/jimothy.html` in any browser (works from `file://`).
 Phone: touch anywhere on the left side and a small floating stick appears under
@@ -29,8 +38,9 @@ the rowboat ribbon, an eagle feather, the seal portrait, and the little shell
 left behind after Jimothy helps a hermit crab find a roomier home. A ferry
 dispenser packet of M&M's, a tiny Frog Rock postcard, and a pressed blackberry
 leaf with purple pawprints also appear only after their matching pickup or
-encounter. Nancy does not hand over her old ticket; it becomes a den memory
-after Jimothy meets her.
+encounter. The after-the-rain treasure tin appears only after all six Chapter
+One finds and four interaction stamps. Nancy does not hand over her old ticket;
+it becomes a den memory after Jimothy meets her.
 
 ## Repo layout
 
@@ -60,7 +70,7 @@ node build.js
 ```
 
 Concatenates `src/` in filename order and inlines the fonts. No bundler,
-no dependencies. Output is `dist/jimothy.html` (~580 KB).
+no dependencies. Output is `dist/jimothy.html` (~646 KB).
 
 GitHub Pages serves the same deterministic build from the root `index.html`.
 
@@ -75,6 +85,7 @@ node tools/movementtest.js # verifies swing pumping/launches and bar kips/drops
 node tools/phone.js       # phone-viewport screenshots
 node tools/dentest.js     # verifies earned-only, replay-safe Den persistence and layouts
 node tools/montlake-test.js # verifies the new Chapter One stages, cast, waves, and layouts
+node tools/ch1-collection-test.js # verifies all ten discoveries, the Den tin, reload, and idempotency
 ```
 
 Run `node build.js && node tools/beats.js` after every source change.

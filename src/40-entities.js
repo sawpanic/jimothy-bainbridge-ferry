@@ -220,6 +220,10 @@ function updateEntities(G,dt){
         G.objective='Bring the bigger shell back to the hermit crab.';
         spawnP('star',k.x+4,k.y+4,8,{ry:-96,rx:86,life:0.9,r:3.8,col:'#d6c29a'});
       }
+      else if(k.kind==='chapterFind'){
+        p.cheerT=Math.max(p.cheerT,.9);
+        chapterOneUnlockFind(k.saveId,G,k.label,k.x+4,k.y+4);
+      }
       else if(k.kind==='apple'){
         G.apples=(G.apples||0)+1; Sfx.snack();
         G.p.cheerT=1.0;
@@ -343,6 +347,34 @@ function updateBeachEntity(G,e,dt,i){
     return;
   }
   if(e.kind==='crab'){
+    if(e.mirror){
+      /* This public-waterfront crab plays a left-right copy game instead of
+         pinching. Three deliberate changes of direction earn a tiny dance. */
+      const dx=(p.x+p.w/2)-e.x;
+      const onHisLevel=Math.abs((p.y+p.h)-(e.y+e.h))<56;
+      const close=onHisLevel&&Math.abs(dx)<185&&!p.hidden;
+      if(close){
+        const step=Math.abs(p.vx)>55?sign(p.vx):0;
+        if(step&&step!==e.lastMirrorDir){
+          if(e.lastMirrorDir) e.mirrorTurns=(e.mirrorTurns||0)+1;
+          e.lastMirrorDir=step;
+          if(e.mirrorTurns===3&&!e.danced){
+            e.danced=true; e.snap=.9; G.banner('the crab knows the whole dance',1.8);
+            Sfx.chime(); spawnP('heart',e.x,e.y-10,4,{ry:-68,rx:48,life:.8,r:3.2,col:'#78a99e'});
+          }else G.say(step<0?'\u2190 sidestep':'sidestep \u2192',e.x,e.y-24,.75);
+        }
+        if(step) e.dir=step;
+        e.x+=e.dir*(e.danced?72:52)*dt;
+        e.snap=Math.max(0,(e.snap||0)-dt);
+      }else{
+        e.lastMirrorDir=0;
+        e.x+=e.dir*(e.speed||18)*dt;
+        if(e.x<e.home-(e.range||72)) e.dir=1;
+        if(e.x>e.home+(e.range||72)) e.dir=-1;
+      }
+      e.x=clamp(e.x,e.home-(e.range||72),e.home+(e.range||72));
+      return;
+    }
     /* Crabs are not scenery. If Jimothy comes down to their level they scuttle
        at him sideways, rear up, and have a go at his toes. Nothing here hurts
        him beyond a startle — he just gets flustered and hops back. */

@@ -9,6 +9,7 @@ function buildWaterfront(){
               solids:[], oneways:[], bars:[], props:[], fields:[], hides:[],
               pickups:[], entities:[], checkpoints:[], signs:[], triggers:[],
               zones:[], attractions:[] };
+  let idc=0;
   const S=(x,y,w,h,type)=>{ const o={x,y,w,h,type,seed:(x*3+y)|0}; L.solids.push(o); return o; };
   const OW=(x,y,w,type)=>{ const o={x,y,w,h:12,type:type||'promenade',seed:(x*5+y)|0}; L.oneways.push(o); return o; };
   const BAR=(x,y,w)=>{ const o={x,y,w,h:12,seed:(x*7+y)|0}; L.bars.push(o); return o; };
@@ -23,6 +24,11 @@ function buildWaterfront(){
     const f=Object.assign({kind,x,y,w,h},o||{}); L.fields.push(f); return f;
   };
   const ENT=(o)=>{ L.entities.push(o); return o; };
+  const PICK=(x,y,kind,o)=>{
+    const k=Object.assign({x,y,w:18,h:18,kind,got:false,ph:hash01(x)*6.3,id:idc++},o||{});
+    if(k.saveId&&DenSave.has(k.saveId)) k.got=true;
+    L.pickups.push(k); return k;
+  };
   const ATTR=(id,x,kind)=>{ L.attractions.push({id,x,kind}); };
 
   L.zones.push({x0:-260,x1:2250,name:'Seattle Waterfront',interior:false,rain:0,wind:0.16,windows:null});
@@ -45,9 +51,12 @@ function buildWaterfront(){
   OW(1180,FLOOR-142,620,'promenade');
   P('nativeBed',80,FLOOR-62,320,62,true);
   P('nativeBed',1740,FLOOR-72,400,72,true);
+  for(const [index,x,y] of [[0,690,FLOOR-116],[1,1040,FLOOR-178],[2,1390,FLOOR-146]])
+    FIELD('bubbleTarget',x,y,54,54,{index,hit:DenSave.has('ch1-stamp-bubble-guide')});
   CP(160);
   ATTR('oculus-ramp-run',720,'traversal');
   ATTR('responsive-oculus-ray',1120,'reaction');
+  ATTR('oculus-bubble-guide',1120,'collection');
   TRIG(820,140,(G)=>{
     G.camFocusX=1160; G.camFocusOn=true; G.camFocusT=3.4;
     G.camLook=-58; G.camLookT=3.0;
@@ -70,7 +79,10 @@ function buildWaterfront(){
   OW(3060,FLOOR-120,150);
   OW(3230,FLOOR-160,300);
   OW(3500,FLOOR-104,210);
-  ENT({kind:'crab',x:2580,y:FLOOR-16,w:26,h:16,t:0,home:2580,dir:-1,range:72,speed:18});
+  ENT({kind:'crab',x:2580,y:FLOOR-16,w:26,h:16,t:0,home:2580,dir:-1,
+       range:72,speed:18,mirror:true,mirrorTurns:0,lastMirrorDir:0});
+  PICK(2705,FLOOR-30,'chapterFind',
+    {variant:'crabMolt',saveId:'ch1-find-crab-molt',label:'empty crab molt'});
   P('waterfrontBench',3600,FLOOR-46,150,46,false);
   ENT({kind:'gull',mode:'perch',x:3690,y:FLOOR-70,w:32,h:24,t:0,flap:0,carry:false,dead:false,startled:0});
   ATTR('pier-tide-life',2580,'reaction');
@@ -119,8 +131,13 @@ function buildWaterfront(){
   SIGN(6530,FLOOR-164,'FERRIES \u2192');
   ENT({kind:'gull',mode:'patrol',x:6020,y:244,x0:5750,x1:6450,y0:228,vx:58,vy:0,t:0,w:30,h:22,flap:0,dead:false,cool:0});
   ATTR('wheel-and-ferry-horn',6120,'landmark');
+  ATTR('ferry-horn-echo',6120,'collection');
   ATTR('dock-gateway',6740,'transition');
-  TRIG(5880,80,(G)=>{ Sfx.horn(); G.objective='The ferry horn is getting closer.'; });
+  TRIG(5880,80,(G)=>{
+    Sfx.horn(); G.hornEchoT=7.0;
+    G.objective='Answer the ferry horn with a HOP.';
+    G.say('HOP!',G.p.x+G.p.w/2,G.p.y-24,1.5);
+  });
   TRIG(6920,120,(G)=>{
     G.banner('Colman Dock, Seattle',2.2);
     nextEpisode();

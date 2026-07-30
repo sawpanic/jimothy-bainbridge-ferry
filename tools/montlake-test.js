@@ -66,7 +66,11 @@ const viewports = [
         ].every(type => LV.props.some(prop => prop.type === type)),
         denseFields: ['blueberry', 'springweb', 'gutterflow'].every(kind =>
           LV.fields.some(field => field.kind === kind)),
+        blueberryPatches: LV.fields.filter(field => field.kind === 'blueberry').length,
+        pocketFinds: LV.pickups.filter(pickup => pickup.kind === 'chapterFind').length,
         roofRun: LV.oneways.filter(platform => platform.type === 'mossroof').length >= 6,
+        chimneyLookout: LV.oneways.some(platform => platform.lookout) &&
+          LV.attractions.some(attraction => attraction.id === 'chimney-lookout'),
         porchSwing: LV.entities.some(entity =>
           entity.kind === 'swing' && entity.porch && entity.id === 'porch-roof-swing'),
         citySwing: LV.entities.some(entity => entity.kind === 'swing' && entity.city),
@@ -100,7 +104,12 @@ const viewports = [
         uniqueIds: new Set(kids.map(kid => kid.id)).size === kids.length,
         nonsolid: LV.solids.every(solid => solid.kind !== 'neighborKid'),
         youngestDetails: !!NEIGHBOR_KID_STYLE.yellowCurls.sailboats &&
-          NEIGHBOR_KID_STYLE.yellowCurls.coat === '#e0a719',
+          NEIGHBOR_KID_STYLE.yellowCurls.coat === '#e0a719' &&
+          NEIGHBOR_KID_STYLE.yellowCurls.toddler === true &&
+          solo.find(kid => kid.variant === 'yellowCurls').h >= 80,
+        sandyHair: !!NEIGHBOR_KID_STYLE.blueSandy.straight &&
+          !!NEIGHBOR_KID_STYLE.blueSandy.hairLight &&
+          !!NEIGHBOR_KID_STYLE.blueSandy.hairLight2,
         blueCoats: expectedVariants.slice(0, 3).every(variant =>
           /^#(?:1|2|3)/.test(NEIGHBOR_KID_STYLE[variant].coat))
       };
@@ -213,6 +222,13 @@ const viewports = [
         optional: montlake.completeGround
       };
       Input.jumpHeld = false;
+      const ghostTrigger = LV.triggers.find(trigger => /ghostPeekT/.test(trigger.fn.toString()));
+      G.p.state = 'loaf';
+      if (ghostTrigger) ghostTrigger.fn(G);
+      const ghostPeek = {
+        trigger: !!ghostTrigger,
+        revealed: G.ghostPeekT > 2
+      };
 
       /* Fixed-step route proof: hold right and use ordinary charged hops.
          This exercises collision and trigger progression across both new
@@ -261,6 +277,9 @@ const viewports = [
           LV.fields.filter(field => field.kind === 'jellybounce').length === 2 &&
           LV.fields.some(field => field.kind === 'spray') &&
           LV.bars.length >= 2,
+        bubbleTargets: LV.fields.filter(field => field.kind === 'bubbleTarget').length,
+        shorelineFinds: LV.pickups.filter(pickup =>
+          pickup.kind === 'chapterFind' && pickup.saveId === 'ch1-find-crab-molt').length,
         wayfinding: LV.signs.some(sign => sign.text === 'SEATTLE AQUARIUM'),
         oculusTrigger: LV.triggers.some(trigger => /rayWonderT/.test(trigger.fn.toString())),
         stageTrigger: LV.triggers.some(trigger => /nextEpisode/.test(trigger.fn.toString())),
@@ -269,6 +288,18 @@ const viewports = [
       const ray = LV.triggers.find(trigger => /rayWonderT/.test(trigger.fn.toString()));
       if (ray) ray.fn(G);
       waterfront.rayWonder = G.p.rayWonderT > 2 && G.p.lockT > 2;
+      const mirrorCrab = LV.entities.find(entity => entity.kind === 'crab' && entity.mirror);
+      if (mirrorCrab) {
+        G.p.x = mirrorCrab.x - 42;
+        G.p.y = FLOOR - G.p.h;
+        G.p.lockT = 0;
+        G.p.hidden = false;
+        for (const vx of [100, -100, 100, -100]) {
+          G.p.vx = vx;
+          updateBeachEntity(G, mirrorCrab, 1 / 60, 0);
+        }
+      }
+      waterfront.crabMirror = !!mirrorCrab && mirrorCrab.danced && G.p.hurtT <= 0;
 
       startEpisode(3);
       const ferry = {
@@ -297,25 +328,27 @@ const viewports = [
         montlake.episode === 1 && montlake.theme === 'montlake' &&
         montlake.width === 10080 && montlake.daylight && montlake.attractionCount >= 17 &&
         montlake.heroHouse === 1 && montlake.requiredProps && montlake.denseFields &&
-        montlake.roofRun && montlake.porchSwing && montlake.citySwing &&
+        montlake.blueberryPatches === 3 && montlake.pocketFinds === 4 &&
+        montlake.roofRun && montlake.chimneyLookout && montlake.porchSwing && montlake.citySwing &&
         montlake.stageTrigger && montlake.checkpoints >= 5 && montlake.completeGround &&
         cast.total === 8 && cast.solo === 4 && cast.tableau === 4 &&
         JSON.stringify(cast.soloVariants) === JSON.stringify(cast.expectedVariants) &&
         JSON.stringify(cast.tableauVariants) === JSON.stringify(cast.expectedVariants) &&
-        cast.uniqueIds && cast.nonsolid && cast.youngestDetails && cast.blueCoats &&
+        cast.uniqueIds && cast.nonsolid && cast.youngestDetails && cast.sandyHair && cast.blueCoats &&
         wave.greeted && wave.returned && wave.countAfterFirst === 1 &&
         wave.countAfterReplay === 1 && wave.playerWave &&
         blueberry.picked && blueberry.purpleNoseTimer &&
         porchSwingUse.mounted && porchSwingUse.leadsToRoof &&
         porchLaunch.released && porchLaunch.roofLanded &&
-        citySwingUse.mounted && citySwingUse.optional &&
+        citySwingUse.mounted && citySwingUse.optional && ghostPeek.trigger && ghostPeek.revealed &&
         route.reachedFerry && route.episodes.join(',') === '1,2,3' &&
         route.maxX[1] > 9700 && route.maxX[2] > 6800 &&
         waterfront.episode === 2 && waterfront.theme === 'waterfront' &&
         waterfront.countersCarry && waterfront.allPublic && waterfront.daylight &&
         waterfront.attractionCount >= 10 && waterfront.requiredProps && waterfront.denseTraversal &&
+        waterfront.bubbleTargets === 3 && waterfront.shorelineFinds === 1 &&
         waterfront.wayfinding && waterfront.oculusTrigger && waterfront.rayWonder &&
-        waterfront.stageTrigger &&
+        waterfront.crabMirror && waterfront.stageTrigger &&
         ferry.episode === 3 && ferry.theme === 'ferry' && ferry.originalBuilder &&
         ferry.mmsPickup && ferry.substantialWorld &&
         secondChapter.episode === 1 && secondChapter.theme === 'beach' &&
@@ -323,7 +356,7 @@ const viewports = [
 
       return {
         ok, structural, montlake, cast, wave, blueberry, porchSwingUse, porchLaunch,
-        citySwingUse, route, waterfront, ferry, secondChapter
+        citySwingUse, ghostPeek, route, waterfront, ferry, secondChapter
       };
     });
 
@@ -353,9 +386,29 @@ const viewports = [
 
     await scene('hero-house', 1, 720);
     await scene('porch-roof', 1, 2280);
+    await scene('sheet-ghost', 1, 4380);
+    await page.evaluate(() => {
+      G.p.state = 'loaf';
+      const trigger = LV.triggers.find(item => /ghostPeekT/.test(item.fn.toString()));
+      if (trigger) trigger.fn(G);
+      render();
+    });
+    await page.screenshot({ path: path.join(outdir, `${tag}_sheet-ghost-peek.png`) });
     await scene('four-waves', 1, 9180);
     await scene('oculus', 2, 1120);
     await scene('aquarium-piers', 2, 3300);
+    await scene('crab-dance', 2, 2580);
+    await page.evaluate(() => {
+      const crab = LV.entities.find(entity => entity.kind === 'crab' && entity.mirror);
+      if (crab) {
+        G.p.x = crab.x - 42; G.p.y = FLOOR - G.p.h; G.p.hidden = false;
+        for (const vx of [100, -100, 100, -100]) {
+          G.p.vx = vx; updateBeachEntity(G, crab, 1 / 60, 0);
+        }
+      }
+      render();
+    });
+    await page.screenshot({ path: path.join(outdir, `${tag}_crab-dance-complete.png`) });
     await scene('jelly-springs', 2, 4720);
 
     const ok = result.ok && errors.length === 0;

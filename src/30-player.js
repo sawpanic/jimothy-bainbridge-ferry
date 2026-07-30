@@ -15,8 +15,8 @@ function makePlayer(x,y){
     hurtT:0, invuln:0, hidden:false, bar:null, barCool:0, dropT:0, kipLock:false,
     squash:1, stretch:1, gait:0, blink:0, blinkT:rnd(1,3), tail:[], ear:0, prevBottom:y+STAND_H,
     respawn:{x:x,y:y}, hasBag:false, hasBread:false, riding:null, sniffT:0, lockT:0, slideT:0, landT:0, wet:0, cheerT:0, eatT:0,
-    waveT:0, waveBig:false, rayWonderT:0, berryNoseT:0, dead:false,
-    swingJumpLock:false, swingCharging:false, swingChargeT:0,
+    waveT:0, waveBig:false, rayWonderT:0, berryNoseT:0, berryPawsT:0, dead:false,
+    swingJumpLock:false, swingCharging:false, swingChargeT:0, swingAssistT:0, swingLaunchId:'',
     hangSway:0, hangPhase:0,
     /* M2: idle ladder + secondary motion + stride events */
     idleT:0, idlePose:null, idlePoseT:0, idleSeq:0,
@@ -145,9 +145,18 @@ function updatePlayer(G,dt){
   p.waveT=Math.max(0,(p.waveT||0)-dt);
   p.rayWonderT=Math.max(0,(p.rayWonderT||0)-dt);
   p.berryNoseT=Math.max(0,(p.berryNoseT||0)-dt);
+  p.berryPawsT=Math.max(0,(p.berryPawsT||0)-dt);
+  p.swingAssistT=Math.max(0,(p.swingAssistT||0)-dt);
   p.blinkT-=dt; if(p.blinkT<=0){ p.blink=0.12; p.blinkT=rnd(1.8,4.6); }
   p.blink=Math.max(0,p.blink-dt);
-  if(I.jumpPressed) p.buffer=BUFFER;
+  if(I.jumpPressed){
+    p.buffer=BUFFER;
+    if(LV.theme==='waterfront'&&(G.hornEchoT||0)>0){
+      G.hornEchoT=0;
+      G.objective='Follow the ferry horn.';
+      chapterOneUnlockStamp('ch1-stamp-horn-echo',G,null,p.x+p.w/2,p.y);
+    }
+  }
 
   const dir = (I.right?1:0)-(I.left?1:0);
   if(p.lockT<=0&&(dir||I.jumpPressed||I.jumpHeld||I.down)) p.waveT=0;
@@ -182,6 +191,7 @@ function updatePlayer(G,dt){
       p.riding=null; sw.rider=null; sw.cool=0.5;
       sw.pump=0; p.state='air'; p.onGround=false; p.buffer=0;
       p.swingCharging=false; p.swingChargeT=0; p.swingJumpLock=false;
+      p.swingAssistT=sw.id==='porch-roof-swing'?1.6:0; p.swingLaunchId=sw.id||'';
       Sfx.hop(Math.max(.25,c)); spawnP('dust',p.x+p.w/2,p.y+p.h,7,{ry:28,rx:72,life:0.45,r:3});
     }
     if(I.down){
@@ -361,6 +371,14 @@ function updatePlayer(G,dt){
         p.squash=0.78; p.stretch=1.22; f.cool=0.34;
         Sfx.bump(); spawnP(f.kind==='springweb'?'dust':'splash',p.x+p.w/2,p.y+p.h,7,
           {ry:-110,rx:86,life:0.52,r:3.4,col:f.kind==='springweb'?'#ece9df':'#8bc9d4'});
+        if(f.kind==='jellybounce'){
+          G.jellyCombo=(G.jellyComboT||0)>0?(G.jellyCombo||0)+1:1;
+          G.jellyComboT=3.0;
+          if(G.jellyCombo===2){
+            G.banner('double jelly bounce!',1.8);
+            spawnP('heart',p.x+p.w/2,p.y,5,{ry:-80,rx:60,life:.8,r:3.4,col:'#8ccbd2'});
+          }
+        }
       }
     }
     else if(f.kind==='gutterflow'){
@@ -369,9 +387,10 @@ function updatePlayer(G,dt){
         spawnP('splash',p.x+p.w/2,p.y+p.h,1,{ry:-80,rx:34,life:0.35,r:2.4});
     }
     else if(f.kind==='blueberry'&&!f.picked){
-      f.picked=true; p.berryNoseT=3.8; p.cheerT=Math.max(p.cheerT,0.65);
-      Sfx.snack(); G.say('blueberry!',p.x+p.w/2,p.y-18,1.25);
-      spawnP('crumb',p.x+p.w/2,p.y+8,8,{ry:-90,rx:86,life:0.62,r:3.1,col:'#5360a6'});
+      chapterOneCollectBlueberry(f.partId,G,f);
+    }
+    else if(f.kind==='bubbleTarget'&&!f.hit){
+      chapterOneRegisterBubble(G,f);
     }
     else if(f.kind==='puddle' && p.onGround){ slippery=true; }
     else if(f.kind==='shallow' && p.onGround){

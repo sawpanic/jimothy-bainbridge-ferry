@@ -14,6 +14,8 @@ const G = {
   apples:0, silver:0, oops:0, story:0, exitOpen:false,
   objective:'Follow your nose along the waterfront…', says:[], bannerText:'', bannerT:0,
   zoneName:'', zoneT:0, curZone:null, voyage:0, rock:0, waveReturns:0,
+  collectionPulseT:0, chapterOnePinwheels:0, chapterOneBubbles:0,
+  hornEchoT:0, jellyCombo:0, jellyComboT:0, ghostPeekT:0,
   say(text,x,y,life){ this.says.push({text,x,y,life:life||1.1,t:0}); if(this.says.length>7) this.says.shift(); },
   banner(text,life){ this.bannerText=text; this.bannerT=life||1.8; },
   finish(){
@@ -86,6 +88,8 @@ function startEpisode(n){
   G.camLook=0; G.camLookT=0; G.camLookCur=0;
   G.camFocusX=0; G.camFocusOn=false; G.camFocusW=0; G.camFocusT=0;
   G.callT=0; G.callText='';
+  G.chapterOnePinwheels=0; G.chapterOneBubbles=0;
+  G.hornEchoT=0; G.jellyCombo=0; G.jellyComboT=0; G.collectionPulseT=0; G.ghostPeekT=0;
   G.fade=n>1?1.0:0;
   G.cam.x=0; G.cam.y=100;
   G.state='playing';
@@ -168,6 +172,13 @@ function updateGame(dt){
     return;
   }
   G.clock+=dt;
+  const hornWas=G.hornEchoT||0;
+  G.hornEchoT=Math.max(0,hornWas-dt);
+  if(hornWas>0&&G.hornEchoT===0&&LV.theme==='waterfront')
+    G.objective='Follow the ferry horn.';
+  G.jellyComboT=Math.max(0,(G.jellyComboT||0)-dt);
+  G.collectionPulseT=Math.max(0,(G.collectionPulseT||0)-dt);
+  G.ghostPeekT=Math.max(0,(G.ghostPeekT||0)-dt);
   updatePlayer(G,dt);
   updateEntities(G,dt);
   updateParts(dt);
@@ -217,9 +228,11 @@ function updateGame(dt){
   G.rock=Math.sin(G.time*0.62)*1.0+Math.sin(G.time*0.37+1.3)*0.55;
 
   /* camera */
-  /* how far below the beach line the view may reach; 667 reproduces the
-     original framing exactly on a 16:9 screen */
-  const CAM_BOT=FLOOR+237;
+  /* Tall phones previously preserved the 16:9 world bottom, pinning the
+     street to the lowest quarter under a large empty sky. City stages receive
+     a deeper portrait bottom; the ferry and island framing stay unchanged. */
+  const portraitCity=H>W*1.15&&(LV.theme==='montlake'||LV.theme==='waterfront');
+  const CAM_BOT=FLOOR+(portraitCity?Math.max(285,VH*.32):237);
   /* the cinematic focus: for a scene that is not about where Jimothy is
      standing, the camera eases toward a world point and back again */
   /* a focus with a timer releases itself; the boat sets camFocusOn every
@@ -234,7 +247,7 @@ function updateGame(dt){
   if(G.camLookT>0){ G.camLookT-=dt; if(G.camLookT<=0) G.camLook=0; }
   G.camLookCur=lerp(G.camLookCur,G.camLook,1-Math.pow(0.02,dt));
   const tyMax=CAM_BOT-VH;
-  const ty=clamp(p.y-VH*0.617, Math.min(-96,tyMax), tyMax)+G.camLookCur;
+  const ty=clamp(p.y-VH*(portraitCity?.68:.617), Math.min(-96,tyMax), tyMax)+G.camLookCur;
   G.cam.x=lerp(G.cam.x,tx,1-Math.pow(0.001,dt));
   G.cam.y=lerp(G.cam.y,ty,1-Math.pow(0.006,dt));
 
@@ -363,7 +376,7 @@ function fit(){
 
   /* pick the logical canvas size from the screen's own shape */
   if(aspect>=1){ H=540; W=Math.round(clamp(540*aspect,700,1560)); }
-  else         { W=560; H=Math.round(clamp(560/aspect,700,1560)); }
+  else         { W=500; H=Math.round(clamp(500/aspect,700,1560)); }
   VW=W/ZOOM; VH=H/ZOOM;
   cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
 

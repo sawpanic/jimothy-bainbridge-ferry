@@ -964,6 +964,15 @@ function drawGeometry(camx){
       inkRect(ctx,o.x,o.y,o.w,o.h,o.seed,'#58755d',C.ink,2,1,2);
       ctx.strokeStyle='#80a06f'; ctx.lineWidth=3.2; ctx.globalAlpha=.88;
       inkLine(ctx,o.x+5,o.y+2,o.x+o.w-5,o.y+2,o.seed+4,1.2);
+      if(o.landing&&Math.abs((G.p.x+G.p.w/2)-o.x)<980){
+        ctx.globalAlpha=.52+.24*Math.sin(G.time*5);
+        ctx.strokeStyle='#f3d17c'; ctx.lineWidth=5.2;
+        ctx.beginPath(); ctx.moveTo(o.x+18,o.y-2); ctx.lineTo(o.x+Math.min(240,o.w-18),o.y-2); ctx.stroke();
+        ctx.fillStyle='#f7df9b';
+        for(let i=0;i<4;i++){
+          ctx.beginPath(); ctx.arc(o.x+42+i*52,o.y-7,2.5,0,6.3); ctx.fill();
+        }
+      }
       ctx.globalAlpha=.42; ctx.fillStyle='#789864';
       for(let x=o.x+12;x<o.x+o.w-8;x+=24){
         ctx.beginPath(); ctx.ellipse(x,o.y+2,9+hash01(x)*8,3.4,0,0,6.3); ctx.fill();
@@ -1045,6 +1054,19 @@ function drawFields(G,camx){
         }
         ctx.restore();
       }
+    } else if(f.kind==='bubbleTarget'&&!f.hit){
+      const cx=f.x+f.w/2,cy=f.y+f.h/2;
+      ctx.save();
+      ctx.globalAlpha=.48+.18*Math.sin(G.time*4+f.index);
+      ctx.fillStyle='rgba(119,199,204,.18)'; ctx.strokeStyle='#d9f3ee'; ctx.lineWidth=2.2;
+      ctx.beginPath(); ctx.arc(cx,cy,20+Math.sin(G.time*3+f.index)*2,0,6.3); ctx.fill(); ctx.stroke();
+      ctx.globalAlpha=.72; ctx.strokeStyle='#5a9da5'; ctx.lineWidth=1.2;
+      ctx.beginPath(); ctx.arc(cx-5,cy-6,7,3.45,5.8); ctx.stroke();
+      for(let i=0;i<3;i++){
+        ctx.globalAlpha=.45+i*.12;
+        ctx.beginPath(); ctx.arc(cx+15+i*7,cy-17-i*8,3+i*.6,0,6.3); ctx.stroke();
+      }
+      ctx.restore();
     } else if(f.kind==='spray'){
       const on=Math.sin(G.time*1.85+(f.phase||0))>0.12;
       if(on){
@@ -1115,11 +1137,43 @@ function hudPebble(g,col){
   g.beginPath(); g.ellipse(0,0,7.4,5.6,-0.2,0,6.3);
   g.fillStyle=col; g.fill(); g.strokeStyle=C.ink; g.lineWidth=1.5; g.stroke();
 }
+function drawChapterOneCollectionHUD(G){
+  const p=chapterOneProgress(),x=14+SAFE.l,y=14+SAFE.t;
+  const pulse=(G.collectionPulseT||0)>0?.08+.07*Math.sin(G.time*12):0;
+  ctx.save(); ctx.globalAlpha=1;
+  inkPanel(x,y,258,42,31,0.92+pulse);
+
+  /* Three tiny berries make the first find's partial progress readable before
+     the complete cluster joins the six-find tally. */
+  for(let i=0;i<3;i++){
+    ctx.fillStyle=i<p.berryParts?'#5360a6':'rgba(83,96,166,.18)';
+    ctx.strokeStyle=C.ink; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(x+27+i*8,y+18+(i%2)*2,4.3,0,6.3); ctx.fill(); ctx.stroke();
+  }
+  ctx.fillStyle=C.ink; ctx.font='bold 13px "Iowan Old Style",Gelasio,Georgia,serif';
+  ctx.fillText(`${p.finds}/${CH1_FIND_IDS.length} finds`,x+56,y+25);
+
+  ctx.save(); ctx.translate(x+143,y+21); ctx.rotate(-.08);
+  ctx.fillStyle='#7ca59a'; ctx.strokeStyle=C.ink; ctx.lineWidth=1.3;
+  ctx.beginPath(); ctx.arc(0,0,9,0,6.3); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle='#e9f0e7'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(-4,0); ctx.lineTo(-1,3); ctx.lineTo(5,-4); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle=C.ink; ctx.fillText(`${p.stamps}/${CH1_STAMP_IDS.length} moments`,x+159,y+25);
+
+  if(p.reward){
+    ctx.fillStyle='#70937e'; ctx.strokeStyle=C.ink; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.roundRect?ctx.roundRect(x+238,y+12,12,17,2):ctx.rect(x+238,y+12,12,17);
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
 function drawHUD(G){
   ctx.save();
   ctx.textAlign='left';
   const bain = (G.chapter===2);
   const prologue=(G.chapter===1&&LV.theme!=='ferry');
+  if(prologue) drawChapterOneCollectionHUD(G);
   /* keep everything out from under the notch / island */
   if(!prologue){
     ctx.save(); ctx.translate(SAFE.l,SAFE.t);
@@ -1166,7 +1220,7 @@ function drawHUD(G){
 
   if(G.objective){
     /* portrait: the objective drops below the counters instead of colliding */
-    const objY=14+SAFE.t+(W<H?52:0);
+    const objY=14+SAFE.t+((W<H||prologue)?52:0);
     ctx.textAlign='center';
     ctx.font='16px "Iowan Old Style",Gelasio,Georgia,serif';
     const w=Math.min(W-24,ctx.measureText(G.objective).width+34);

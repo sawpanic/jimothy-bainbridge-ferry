@@ -3,18 +3,20 @@ const { launchChromium } = require('./playwright-browser');
 const path = require('path');
 const fs = require('fs');
 
-const file = process.argv[2] || 'jimothy_17.html';
+const file = process.argv[2] || 'dist/jimothy.html';
+const target = /^https?:\/\//i.test(file) ? file : 'file://' + path.resolve(file);
 const outdir = process.argv[3] || 'shots_phone';
 fs.mkdirSync(outdir, { recursive: true });
 
 (async () => {
   const browser = await launchChromium();
+  let pass = true;
   for (const [tag, vp] of [['land', {width:852,height:393}], ['port', {width:393,height:852}]]) {
     const context = await browser.newContext({ viewport: vp, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
-    await page.goto('file://' + path.resolve(file));
+    await page.goto(target);
     await page.waitForTimeout(500);
     // simulate a touch so the pad shows
     await page.touchscreen.tap(vp.width/2, vp.height*0.9);
@@ -49,8 +51,10 @@ fs.mkdirSync(outdir, { recursive: true });
       await go(ch, ep, x);
       await page.screenshot({ path: `${outdir}/${tag}_${name}.png` });
     }
+    if (errors.length) pass = false;
     console.log(tag, 'errors:', errors.join('; ') || 'none');
     await context.close();
   }
   await browser.close();
-})();
+  process.exit(pass ? 0 : 1);
+})().catch(error => { console.error(error); process.exit(1); });

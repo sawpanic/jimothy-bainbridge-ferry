@@ -11,6 +11,7 @@ function buildMontlake(){
               solids:[], oneways:[], bars:[], props:[], fields:[], hides:[],
               pickups:[], entities:[], checkpoints:[], signs:[], triggers:[],
               zones:[], attractions:[] };
+  let idc=0;
   const S=(x,y,w,h,type)=>{ const o={x,y,w,h,type,seed:(x*3+y)|0}; L.solids.push(o); return o; };
   const OW=(x,y,w,type)=>{ const o={x,y,w,h:12,type:type||'stoneledge',seed:(x*5+y)|0}; L.oneways.push(o); return o; };
   const BAR=(x,y,w)=>{ const o={x,y,w,h:12,seed:(x*7+y)|0}; L.bars.push(o); return o; };
@@ -25,10 +26,15 @@ function buildMontlake(){
   };
   const TRIG=(x,w,fn)=>{ L.triggers.push({x,w,fn,fired:false}); };
   const ENT=(o)=>{ L.entities.push(o); return o; };
+  const PICK=(x,y,kind,o)=>{
+    const k=Object.assign({x,y,w:18,h:18,kind,got:false,ph:hash01(x)*6.3,id:idc++},o||{});
+    if(k.saveId&&DenSave.has(k.saveId)) k.got=true;
+    L.pickups.push(k); return k;
+  };
   const HIDE=(x,y,w,h)=>{ L.hides.push({x,y,w,h}); };
   const ATTR=(id,x,kind)=>{ L.attractions.push({id,x,kind}); };
   const KID=(id,variant,x,ground,extra)=>{
-    const heights={blueTall:126,blueDark:108,blueSandy:92,yellowCurls:68};
+    const heights={blueTall:126,blueDark:108,blueSandy:92,yellowCurls:84};
     const h=heights[variant];
     return ENT(Object.assign({kind:'neighborKid',id,variant,x,y:ground-h,w:28,h,t:0,
       wave:0,greeted:false,returned:false,tableau:false,face:-1},extra||{}));
@@ -63,14 +69,19 @@ function buildMontlake(){
   P('lushBank',740,FLOOR-112,720,112,false);
   P('utilityWires',-220,18,2100,72,true);
   P('mossTerrace',-40,FLOOR-118,1480,118,false);
-  const berriesWest=FIELD('blueberry',160,FLOOR-126,610,126,{id:'blueberry-west',picked:false});
-  const berriesEast=FIELD('blueberry',770,FLOOR-112,330,112,{id:'blueberry-east',picked:false});
-  P('blueberryBush',130,FLOOR-142,670,142,false,{field:berriesWest});
-  P('blueberryBush',760,FLOOR-126,380,126,false,{field:berriesEast});
+  const berryA=FIELD('blueberry',160,FLOOR-126,230,126,
+    {id:'blueberry-west-a',partId:CH1_BLUEBERRY_PART_IDS[0],picked:DenSave.has(CH1_BLUEBERRY_PART_IDS[0])});
+  const berryB=FIELD('blueberry',420,FLOOR-126,250,126,
+    {id:'blueberry-west-b',partId:CH1_BLUEBERRY_PART_IDS[1],picked:DenSave.has(CH1_BLUEBERRY_PART_IDS[1])});
+  const berryC=FIELD('blueberry',790,FLOOR-112,290,112,
+    {id:'blueberry-east',partId:CH1_BLUEBERRY_PART_IDS[2],picked:DenSave.has(CH1_BLUEBERRY_PART_IDS[2])});
+  P('blueberryBush',130,FLOOR-142,300,142,false,{field:berryA});
+  P('blueberryBush',390,FLOOR-142,320,142,false,{field:berryB});
+  P('blueberryBush',750,FLOOR-126,370,126,false,{field:berryC});
   FIELD('puddle',1160,FLOOR-9,150,14);
   P('puddleart',1160,FLOOR-8,150,10,false);
   LEAVES(1040,190,true);
-  KID('coat-yellow','yellowCurls',1200,FLOOR,{greeting:'hi, Jimothy!'});
+  KID('coat-yellow','yellowCurls',1200,FLOOR,{greeting:'hi, Jimothy!',action:'stomp'});
   CP(120);
   ATTR('daylight-house-reveal',260,'landmark');
   ATTR('blueberry-snack',520,'reaction');
@@ -87,11 +98,13 @@ function buildMontlake(){
      The first mossy roof is broad, low, and deliberately forgiving. */
   P('porchSwingBackdrop',1080,62,690,368,false);
   ENT({kind:'swing',id:'porch-roof-swing',porch:true,x:1570,y:100,L:190,
-       ang:-0.12,av:0,t:0,rider:null,cool:0,pump:0,amp:0.20,phase:0});
-  SIGN(1320,FLOOR-224,'pump with \u2190 \u2192\nrelease HOP toward the roof');
+       ang:-0.12,av:0,t:0,rider:null,cool:0,pump:0,amp:0.20,phase:0,
+       targetX:1910,targetY:FLOOR-156});
+  SIGN(1320,FLOOR-224,'pump \u2190 \u2192 \u00b7 hold/release HOP\nland on the glowing moss');
   P('adjacentRoofHouse',1710,74,1900,356,false);
-  OW(1600,FLOOR-156,790,'mossroof');
+  const landingRoof=OW(1600,FLOOR-156,790,'mossroof'); landingRoof.landing=true;
   OW(2350,FLOOR-228,520,'mossroof');
+  const chimneyPerch=OW(2596,FLOOR-316,96,'mossroof'); chimneyPerch.lookout=true;
   OW(2820,FLOOR-205,390,'mossroof');
   OW(3170,FLOOR-160,240,'mossroof');
   OW(3380,FLOOR-108,190,'mossroof');
@@ -103,10 +116,20 @@ function buildMontlake(){
   CP(1730);
   ATTR('porch-swing-launch',1570,'traversal');
   ATTR('moss-roof-run',2380,'traversal');
+  ATTR('chimney-lookout',2610,'optional');
   ATTR('gutter-slide',3440,'traversal');
   TRIG(1910,100,(G)=>{
     G.camFocusX=2580; G.camFocusOn=true; G.camFocusT=2.1;
     G.say('the roof is greener than the street',2260,FLOOR-272,1.8);
+  });
+  TRIG(2580,150,(G)=>{
+    if(G.p.y+G.p.h>FLOOR-260) return 'retry';
+    G.say('a squirrel has the same shortcut',2650,FLOOR-334,1.8);
+    Sfx.gust();
+  });
+  TRIG(3440,260,(G)=>{
+    if(G.p.y+G.p.h>FLOOR-42) return 'retry';
+    chapterOneUnlockStamp('ch1-stamp-roof-runner',G,null,G.p.x+G.p.w/2,G.p.y);
   });
 
   /* 3. Sunlit handmade Halloween: pinwheels, a billowing sheet ghost,
@@ -120,7 +143,9 @@ function buildMontlake(){
   OW(3890,FLOOR-114,140);
   OW(4050,FLOOR-152,180);
   OW(4230,FLOOR-152,570,'stoneledge');
-  KID('coat-sandy','blueSandy',4670,FLOOR-152,{greeting:'look who came!'});
+  PICK(4070,FLOOR-190,'chapterFind',
+    {variant:'pumpkinButton',saveId:'ch1-find-pumpkin-button',label:'loose pumpkin button'});
+  KID('coat-sandy','blueSandy',4670,FLOOR-152,{greeting:'look who came!',action:'toss'});
   FIELD('puddle',4740,FLOOR-9,140,14);
   P('puddleart',4740,FLOOR-8,140,10,false);
   CP(4940);
@@ -128,10 +153,18 @@ function buildMontlake(){
   ATTR('sheet-ghost-reveal',4330,'reaction');
   ATTR('pumpkin-owl-steps',4080,'traversal');
   ATTR('sandy-step-wave',4670,'character');
-  TRIG(4260,90,(G)=>{
-    G.say('boo - just a sheet',4380,FLOOR-220,1.5);
+  TRIG(4180,500,(G)=>{
+    if(G.p.state!=='loaf'&&G.p.state!=='slide'&&!Input.down){
+      G.say('the sheet wiggles when Jimothy ducks',4380,FLOOR-220,1.8);
+      return 'retry';
+    }
+    G.ghostPeekT=3.0;
+    G.say('peekaboo - a tiny skeleton!',4380,FLOOR-220,1.8);
     Sfx.gust();
   });
+  TRIG(3510,100,(G)=>chapterOneRegisterPinwheel(G,0,3560,FLOOR-178));
+  TRIG(3750,100,(G)=>chapterOneRegisterPinwheel(G,1,3800,FLOOR-202));
+  TRIG(3990,100,(G)=>chapterOneRegisterPinwheel(G,2,4040,FLOOR-230));
 
   /* 4. The web has a real elastic centre. A low leaf tunnel remains
      available, while the third boy makes the high route legible. */
@@ -144,10 +177,14 @@ function buildMontlake(){
   OW(6060,FLOOR-192,390,'stoneledge');
   const webBounce=FIELD('springweb',5420,FLOOR-188,330,188,{power:760,cool:0});
   P('webBounce',5400,FLOOR-194,370,194,true,{field:webBounce});
+  PICK(5680,FLOOR-218,'chapterFind',
+    {variant:'mapleSeed',saveId:'ch1-find-maple-seed',label:'maple helicopter seed'});
   LEAVES(5060,300,true);
   LEAVES(6250,250,true);
   P('lushBank',5000,FLOOR-92,620,92,false);
-  KID('coat-dark','blueDark',6200,FLOOR-192,{greeting:'this way!'});
+  KID('coat-dark','blueDark',6200,FLOOR-192,{greeting:'this way!',action:'bounce'});
+  PICK(6340,FLOOR-54,'chapterFind',
+    {variant:'acornCap',saveId:'ch1-find-acorn-cap',label:'acorn cap'});
   SIGN(5160,FLOOR-226,'springy web above\nquiet leaves below');
   CP(6620);
   ATTR('web-bounce-route',5570,'traversal');
@@ -172,7 +209,7 @@ function buildMontlake(){
   BAR(8030,FLOOR-270,230);
   OW(8330,FLOOR-210,230,'deck');
   FIELD('sailgust',7830,88,480,310,{force:390,lift:500,phase:0.4});
-  KID('coat-tall','blueTall',8390,FLOOR-210,{greeting:'the ferry is that way!'});
+  KID('coat-tall','blueTall',8390,FLOOR-210,{greeting:'the ferry is that way!',action:'point'});
   CP(8440);
   ATTR('pirate-sail-and-rope',8060,'traversal');
   ATTR('tall-pirate-wave',8390,'character');
@@ -185,6 +222,8 @@ function buildMontlake(){
   FIELD('wind',8500,154,760,276,{force:86});
   FIELD('puddle',8750,FLOOR-9,190,14);
   P('puddleart',8750,FLOOR-8,190,10,false);
+  PICK(8830,FLOOR-22,'chapterFind',
+    {variant:'rainPebble',saveId:'ch1-find-rain-pebble',label:'rain-polished pebble'});
   P('lushBank',9000,FLOOR-88,540,88,false);
   ENT({kind:'gull',mode:'patrol',x:8650,y:236,x0:8500,x1:9100,y0:224,
        vx:50,vy:0,t:0,w:30,h:22,flap:0,dead:false,cool:0,cityBird:true});

@@ -9,6 +9,7 @@ const DEN_STORY_ITEMS=[
   {id:'ferry-mms',label:'Ferry-dispenser M&M\u2019s',note:'A bright packet saved from the passenger-cabin dispenser.'},
   {id:'frog-rock-postcard',label:'The Frog Rock postcard',note:'A tiny postcard of the island\u2019s green, red-lipped landmark.'},
   {id:'blackberry-leaf-print',label:'Pressed blackberry leaf',note:'Pressed flat after Jimothy left two unmistakably purple pawprints.'},
+  {id:'after-rain-treasure-tin',label:'The after-the-rain treasure tin',note:'Six pocket finds and four remembered moments from the gardens down to the ferry horn.'},
   {id:'nancy-bread-plate',label:'Bread and butter',note:'A thick piece of bread, a melting pat of butter, and a trail of crumbs.'},
   {id:'portland-ticket',label:'The Trail Blazers ticket',note:'A courtside 1998 souvenir that reminds Jimothy of meeting Nancy.'},
   {id:'tractor-toy',label:'The tiny tractor',note:'A pocket-sized reminder of a very big ride.'},
@@ -145,6 +146,29 @@ function drawDenBlackberryLeaf(x,y){
     g.restore();
   };
   paw(-13,23,.82,-.22); paw(9,16,.72,.18);
+  g.restore();
+}
+function drawDenAfterRainTin(x,y){
+  const g=ctx; g.save(); g.translate(x,y); g.rotate(-.025);
+  g.fillStyle='rgba(47,39,32,.18)'; g.beginPath(); g.ellipse(2,15,45,9,0,0,6.3); g.fill();
+  g.fillStyle='#6d8f7d'; g.strokeStyle=C.ink; g.lineWidth=1.8;
+  g.beginPath(); g.roundRect?g.roundRect(-42,-25,84,42,7):g.rect(-42,-25,84,42); g.fill(); g.stroke();
+  g.fillStyle='#88aa95'; g.beginPath(); g.roundRect?g.roundRect(-44,-30,88,17,6):g.rect(-44,-30,88,17);
+  g.fill(); g.stroke();
+  g.strokeStyle='#c7ded0'; g.lineWidth=1; g.globalAlpha=.7;
+  g.beginPath(); g.moveTo(-35,-23); g.lineTo(34,-23); g.stroke(); g.globalAlpha=1;
+  /* The collection is suggested, not inventoried: berry stain, maple wing,
+     acorn cap, orange button, rain pebble, and a pale empty molt. */
+  g.fillStyle='#625397'; g.globalAlpha=.72;
+  for(const q of [[-29,-6],[-22,-3],[-26,3]]){ g.beginPath(); g.arc(q[0],q[1],4,0,6.3); g.fill(); }
+  g.globalAlpha=1;
+  g.strokeStyle='#6b5233'; g.lineWidth=1.2; g.beginPath(); g.moveTo(-8,7); g.lineTo(-5,-9); g.stroke();
+  g.fillStyle='#d8a653'; g.beginPath(); g.ellipse(-1,-5,9,4,-.55,0,6.3); g.fill(); g.stroke();
+  g.fillStyle='#8b653c'; g.beginPath(); g.arc(12,-2,7,Math.PI,0); g.lineTo(5,-2); g.fill(); g.stroke();
+  inkEllipse(g,27,-2,5.5,5.5,2,'#d9772e',C.ink,1);
+  inkEllipse(g,12,10,8,4,3,'#71818a',C.ink,1);
+  g.fillStyle='#d7c9ad'; g.beginPath(); g.moveTo(24,9); g.quadraticCurveTo(31,3,37,9);
+  g.quadraticCurveTo(31,14,24,9); g.fill(); g.stroke();
   g.restore();
 }
 function drawDenMms(x,y){
@@ -464,6 +488,10 @@ function drawDen(G){
   if(denHas('tractor-toy')){
     const x=W-108,y=floorY-12; drawDenTractor(x,y); denTag('tractor-toy',x-48,y-50,90,60);
   }
+  if(denHas('after-rain-treasure-tin')){
+    const x=108,y=floorY-20;
+    drawDenAfterRainTin(x,y); denTag('after-rain-treasure-tin',x-50,y-40,100,65);
+  }
 
   ctx.fillStyle='#7d6b58'; ctx.beginPath(); ctx.ellipse(W/2,floorY+24,122,30,0,0,6.3); ctx.fill();
   ctx.fillStyle='#c6a882'; ctx.beginPath(); ctx.ellipse(W/2-8,floorY+10,76,22,-.05,0,6.3); ctx.fill();
@@ -479,12 +507,23 @@ function drawDen(G){
     ctx.font='italic 16px "Iowan Old Style",Gelasio,Georgia,serif';
     ctx.fillText('A good den has room for future adventures.',W/2,floorY+82); ctx.globalAlpha=1;
   }else if(selected&&(G.denNoteT>0||!Input.touch)){
-    const boxW=Math.min(520,W-54),boxX=(W-boxW)/2,boxY=Math.min(H-76,floorY+42);
-    inkRect(ctx,boxX,boxY,boxW,58,selected.id.length*7,C.paper,C.ink,1.8,.8,7);
+    const boxW=Math.min(520,W-54),boxX=(W-boxW)/2;
+    ctx.font='italic 12px "Iowan Old Style",Gelasio,Georgia,serif';
+    const noteLines=[]; let noteLine='';
+    for(const word of selected.note.split(/\s+/)){
+      const next=noteLine?`${noteLine} ${word}`:word;
+      if(noteLine&&ctx.measureText(next).width>boxW-28){ noteLines.push(noteLine); noteLine=word; }
+      else noteLine=next;
+    }
+    if(noteLine) noteLines.push(noteLine);
+    const shownLines=noteLines.slice(0,2),boxH=shownLines.length>1?72:58;
+    const boxY=Math.min(H-boxH-18-SAFE.b,floorY+42);
+    inkRect(ctx,boxX,boxY,boxW,boxH,selected.id.length*7,C.paper,C.ink,1.8,.8,7);
     ctx.textAlign='center'; ctx.fillStyle=C.ink;
     ctx.font='bold 15px "Iowan Old Style",Gelasio,Georgia,serif'; ctx.fillText(selected.label,W/2,boxY+22);
     ctx.font='italic 12px "Iowan Old Style",Gelasio,Georgia,serif'; ctx.globalAlpha=.72;
-    ctx.fillText(selected.note,W/2,boxY+42); ctx.globalAlpha=1;
+    shownLines.forEach((line,index)=>ctx.fillText(line,W/2,boxY+42+index*14));
+    ctx.globalAlpha=1;
   }
   ctx.textAlign='center'; ctx.fillStyle=C.ink; ctx.globalAlpha=.62;
   ctx.font='13px "Iowan Old Style",Gelasio,Georgia,serif';

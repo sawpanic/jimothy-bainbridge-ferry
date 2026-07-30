@@ -1195,6 +1195,52 @@ function drawPickups(G,camx){
       drawHermitShell(g,0,0,.78,'#b79a71',2);
       g.strokeStyle='#fff1bf'; g.globalAlpha=.75; g.lineWidth=1.2;
       g.beginPath(); g.moveTo(-14,-13); g.lineTo(-10,-17); g.moveTo(14,9); g.lineTo(18,6); g.stroke();
+    } else if(k.kind==='chapterFind'){
+      const v=k.variant||'rainPebble';
+      g.rotate(Math.sin(G.time*1.5+k.ph)*.10);
+      g.save(); g.globalAlpha=.22;
+      inkEllipse(g,0,1,16,16,k.ph,'#f0cc72',null,0); g.restore();
+      if(v==='mapleSeed'){
+        g.rotate(-.28);
+        g.strokeStyle='#6d5635'; g.lineWidth=1.6;
+        g.beginPath(); g.moveTo(-1,8); g.quadraticCurveTo(1,-1,2,-10); g.stroke();
+        for(const side of [-1,1]){
+          g.save(); g.scale(side,1);
+          g.fillStyle=side<0?'#d79a45':'#e7b760'; g.strokeStyle=C.ink; g.lineWidth=1.1;
+          g.beginPath(); g.moveTo(0,-7); g.quadraticCurveTo(12,-13,10,-1);
+          g.quadraticCurveTo(6,5,1,1); g.closePath(); g.fill(); g.stroke(); g.restore();
+        }
+        inkEllipse(g,0,1,2.8,2.5,k.ph,'#855b31',C.ink,.9);
+      }else if(v==='acornCap'){
+        g.fillStyle='#8b653c'; g.strokeStyle=C.ink; g.lineWidth=1.4;
+        g.beginPath(); g.arc(0,-1,8,Math.PI,0); g.quadraticCurveTo(0,4,-8,-1); g.closePath(); g.fill(); g.stroke();
+        g.strokeStyle='#5f472e'; g.lineWidth=.8; g.globalAlpha=.7;
+        for(let x=-5;x<=5;x+=3){ g.beginPath(); g.moveTo(x,-5); g.lineTo(x+2,1); g.stroke(); }
+        g.globalAlpha=1; g.lineWidth=1.4; g.beginPath(); g.moveTo(0,-8); g.lineTo(2,-12); g.stroke();
+      }else if(v==='pumpkinButton'){
+        inkEllipse(g,0,0,8.5,8.5,k.ph,'#d9772e',C.ink,1.5);
+        g.fillStyle='#5d452f';
+        for(const q of [[-2.4,-2.4],[2.4,-2.4],[-2.4,2.4],[2.4,2.4]]){
+          g.beginPath(); g.arc(q[0],q[1],1.1,0,6.3); g.fill();
+        }
+      }else if(v==='crabMolt'){
+        g.fillStyle='#d7c9ad'; g.strokeStyle=C.ink; g.lineWidth=1.2; g.globalAlpha=.92;
+        g.beginPath(); g.moveTo(-8,1); g.quadraticCurveTo(-7,-8,0,-9);
+        g.quadraticCurveTo(7,-8,8,1); g.quadraticCurveTo(0,7,-8,1); g.fill(); g.stroke();
+        g.lineCap='round';
+        for(const side of [-1,1]) for(let i=0;i<3;i++){
+          g.beginPath(); g.moveTo(side*(5+i),-1+i*2);
+          g.lineTo(side*(11+i*2),2+i*2); g.stroke();
+        }
+        g.beginPath(); g.moveTo(-6,-1); g.quadraticCurveTo(-12,-6,-13,-1);
+        g.moveTo(6,-1); g.quadraticCurveTo(12,-6,13,-1); g.stroke();
+        g.globalAlpha=1;
+      }else{
+        g.fillStyle='#71818a'; g.strokeStyle=C.ink; g.lineWidth=1.4;
+        g.beginPath(); g.ellipse(0,0,9,6,-.18,0,6.3); g.fill(); g.stroke();
+        g.strokeStyle='rgba(235,249,247,.8)'; g.lineWidth=1.2;
+        g.beginPath(); g.arc(-2,-1,4.5,3.5,5.4); g.stroke();
+      }
     } else if(k.kind==='apple'){
       g.rotate(Math.sin(G.time*1.4+k.ph)*0.10);
       inkEllipse(g,0,0,6.2,5.6,k.ph*7,'#9aa653',C.ink,1.6);

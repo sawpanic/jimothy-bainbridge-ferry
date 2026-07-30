@@ -139,6 +139,9 @@ fs.mkdirSync(outdir,{recursive:true});
       DenSave.unlock('fay-shells');
       DenSave.unlock('eagle-feather');
       DenSave.unlock('seal-portrait');
+      CH1_FIND_IDS.forEach(id=>DenSave.unlock(id));
+      CH1_STAMP_IDS.forEach(id=>DenSave.unlock(id));
+      chapterOneMaybeReward(null,false);
       DenSave.acquire('qa.glass.1','seaGlass');
       DenSave.acquire('qa.cap.1','bottleCap');
       G.state='menu'; G.menuSel=2; Input.jumpPressed=true; updateGame(1/60);
@@ -160,6 +163,7 @@ fs.mkdirSync(outdir,{recursive:true});
       mms:DenSave.has('ferry-mms'),
       frogPostcard:DenSave.has('frog-rock-postcard'),
       blackberryLeaf:DenSave.has('blackberry-leaf-print'),
+      chapterOneTin:DenSave.has(CH1_TREASURE_ID),
       hermitStage:DenSave.questStage(HERMIT_SHELL_QUEST),
       hermitShell:DenSave.has('hermit-old-shell')
     }));
@@ -179,6 +183,7 @@ fs.mkdirSync(outdir,{recursive:true});
       result.inDen.decorations.includes('ferry-mms')&&
       result.inDen.decorations.includes('frog-rock-postcard')&&
       result.inDen.decorations.includes('blackberry-leaf-print')&&
+      result.inDen.decorations.includes('after-rain-treasure-tin')&&
       result.inDen.decorations.includes('portland-ticket')&&
       result.inDen.decorations.includes('dreidel')&&
       result.inDen.decorations.includes('halloween-pumpkin')&&
@@ -186,7 +191,7 @@ fs.mkdirSync(outdir,{recursive:true});
       result.inDen.decorations.includes('hermit-old-shell')&&
       persisted.silver===1&&persisted.ticket&&persisted.nancyTicket&&persisted.mms&&
       persisted.frogPostcard&&persisted.blackberryLeaf&&persisted.hermitStage===3&&
-      persisted.hermitShell&&errors.length===0;
+      persisted.chapterOneTin&&persisted.hermitShell&&errors.length===0;
     if(!ok) pass=false;
     console.log(tag,ok?'DEN OK':'DEN FAIL',JSON.stringify({result,persisted,errors}));
     await context.close();
