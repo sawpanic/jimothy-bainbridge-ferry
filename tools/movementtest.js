@@ -1,6 +1,6 @@
 /* Focused hanging and driftwood-swing state-machine QA.
    Usage: node tools/movementtest.js <file-or-url> */
-const { chromium } = require('playwright');
+const { launchChromium } = require('./playwright-browser');
 const path = require('path');
 const fs = require('fs');
 
@@ -10,7 +10,7 @@ const outdir=process.argv[3]||'shots/movement';
 fs.mkdirSync(outdir,{recursive:true});
 
 (async()=>{
-  const browser=await chromium.launch();
+  const browser=await launchChromium();
   const context=await browser.newContext({viewport:{width:960,height:540}});
   const page=await context.newPage();
   const errors=[];
@@ -67,7 +67,7 @@ fs.mkdirSync(outdir,{recursive:true});
     const resetClean=!G.p.riding&&!sw.rider&&!G.p.swingCharging;
 
     /* ---- hand-over-hand bar travel and charged kip ---- */
-    resetGame(1); G.state='playing'; clearInput();
+    resetGame(1); startEpisode(3); G.state='playing'; clearInput();
     const bar=LV.bars[0];
     G.p.x=bar.x+35; G.p.y=bar.y; G.p.vy=0; G.p.onGround=false;
     updatePlayer(G,1/60);
@@ -116,7 +116,7 @@ fs.mkdirSync(outdir,{recursive:true});
   });
   await page.screenshot({path:path.join(outdir,'swing-mounted.png')});
   await page.evaluate(()=>{
-    resetGame(1); G.state='playing';
+    resetGame(1); startEpisode(3); G.state='playing';
     const b=LV.bars[1]||LV.bars[0];
     G.p.x=b.x+b.w*.45; G.p.y=b.y+28; G.p.state='hang'; G.p.bar=b;
     G.p.hangSway=.7; G.p.hangPhase=1.4; G.p.vx=0; G.p.vy=0;

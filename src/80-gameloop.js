@@ -1,7 +1,7 @@
 /* ============================================================
    GAME LOOP
    ============================================================ */
-const LV = buildFerry();
+const LV = buildMontlake();
 const G = {
   state:'menu', chapter:1, menuSel:0, beachFeed:0, time:0, clock:0, p:null, cam:{x:0,y:0}, shake:0, fade:0,
   denSel:0, denNoteT:0, denHits:[],
@@ -13,7 +13,7 @@ const G = {
   snacks:0, shinies:0, shells:0, glass:0, bread:0, cones:0, berries:0, slugs:0, seen:0,
   apples:0, silver:0, oops:0, story:0, exitOpen:false,
   objective:'Follow your nose along the waterfront…', says:[], bannerText:'', bannerT:0,
-  zoneName:'', zoneT:0, curZone:null, voyage:0, rock:0,
+  zoneName:'', zoneT:0, curZone:null, voyage:0, rock:0, waveReturns:0,
   say(text,x,y,life){ this.says.push({text,x,y,life:life||1.1,t:0}); if(this.says.length>7) this.says.shift(); },
   banner(text,life){ this.bannerText=text; this.bannerT=life||1.8; },
   finish(){
@@ -30,28 +30,35 @@ const G = {
 /* ------------------------------------------------------------------
    TWO CHAPTERS ONLY.
 
-   Chapter Two is one continuous Bainbridge adventure. Internally it is
-   built in EPISODES so each stretch of coast or forest can keep its own
-   sky and prop set, but the player never returns to the menu and never
-   sees a completion screen between them: finishing an episode hands
-   straight over to the next with a title card, and every counter, every
-   collectible and the running clock carry across untouched.
+   Both chapters are continuous adventures assembled from internal stages.
+   The player never returns to the menu and never sees a completion screen
+   between them: finishing a stage hands straight to the next with a title
+   card, while counters, collectibles and the running clock carry through.
    ------------------------------------------------------------------ */
 const CHAPTERS=[
-  {n:1, title:'The Bainbridge Ferry',   sub:'Seattle \u2192 Bainbridge Island',
-   objective:'Follow your nose along the waterfront\u2026'},
+  {n:1, title:'The Bainbridge Ferry',   sub:'Montlake \u00b7 Seattle Waterfront \u00b7 Seattle \u2192 Bainbridge Island',
+   objective:'Follow the porch lights.'},
   {n:2, title:'The Bainbridge Adventure', sub:'Frog Rock \u00b7 Point Monroe \u00b7 Fay Bainbridge \u00b7 Grand Forest',
    objective:'Explore the beach and say hello.'}
 ];
 const MENU_DESTINATIONS=3;
 function chapterDef(n){ return CHAPTERS[clamp((n|0)-1,0,CHAPTERS.length-1)]; }
 
-/* the internal stages of the Bainbridge adventure */
-const EPISODES=[
-  {build:buildShore,  title:'Point Monroe',   objective:'Explore the beach and say hello.'},
-  {build:buildSpit,   title:'Fay Bainbridge', objective:'Follow the spit to the far end.'},
-  {build:buildForest, title:'Grand Forest',   objective:'Up the trail, under the big trees.'}
-];
+/* Internal stage data. Chapter One now begins in the neighborhood, reaches
+   the public waterfront, and only then hands into the unchanged ferry. */
+const STAGES_BY_CHAPTER={
+  1:[
+    {build:buildMontlake,  title:'Montlake \u00b7 Halloween', objective:'Follow the porch lights.'},
+    {build:buildWaterfront,title:'Seattle Waterfront', objective:'Follow the water south.'},
+    {build:buildFerry,     title:'Colman Dock, Seattle', objective:'Follow your nose onto the ferry\u2026'}
+  ],
+  2:[
+    {build:buildShore,  title:'Point Monroe',   objective:'Explore the beach and say hello.'},
+    {build:buildSpit,   title:'Fay Bainbridge', objective:'Follow the spit to the far end.'},
+    {build:buildForest, title:'Grand Forest',   objective:'Up the trail, under the big trees.'}
+  ]
+};
+function chapterStages(n){ return STAGES_BY_CHAPTER[n]||STAGES_BY_CHAPTER[1]; }
 
 function loadLevel(build){
   spriteCache.clear(); parts.length=0;
@@ -65,7 +72,8 @@ function loadLevel(build){
    same counters, same clock — only the ground under him changes */
 function startEpisode(n){
   G.episode=n;
-  const ep=EPISODES[clamp(n-1,0,EPISODES.length-1)];
+  const stages=chapterStages(G.chapter);
+  const ep=stages[clamp(n-1,0,stages.length-1)];
   loadLevel(ep.build);
   const sx=(LV.spawnX!==undefined)?LV.spawnX:120;
   G.p=makePlayer(sx,FLOOR-STAND_H);
@@ -86,8 +94,8 @@ function startEpisode(n){
    why it only ever QUEUES the change. Swapping the level mid-iteration would
    pull the array out from under whatever is still being updated. */
 function nextEpisode(){
-  if(G.chapter!==2){ G.finish(); return; }
-  if(G.episode>=EPISODES.length){ G.finish(); return; }
+  const stages=chapterStages(G.chapter);
+  if(G.episode>=stages.length){ G.finish(); return; }
   G.pending=G.episode+1;
 }
 
@@ -96,24 +104,13 @@ function resetGame(chapter){
   const def=chapterDef(G.chapter);
   G.snacks=0; G.shinies=0; G.shells=0; G.glass=0; G.bread=0; G.oops=0; G.story=0; G.exitOpen=false; G.clock=0;
   G.cones=0; G.berries=0; G.slugs=0; G.seen=0; G.apples=0; G.silver=0;
+  G.waveReturns=0;
   G.cardText=''; G.cardT=0; G.camLook=0; G.camLookT=0; G.camLookCur=0;
   G.camFocusX=0; G.camFocusOn=false; G.camFocusW=0; G.camFocusT=0;
-  if(G.chapter===2){
-    G.says.length=0;
-    G.bannerT=0; G.zoneT=0; G.curZone=null; G.fade=0; G.shake=0;
-    startEpisode(1);
-    return;
-  }
-  G.episode=0;
-  G.cues=[];
-  loadLevel(buildFerry);
-  G.p=makePlayer(120,FLOOR-STAND_H);
-  G.p.respawn={x:130,y:FLOOR};
-  G.objective = def.objective;
-  G.zoneName='';
   G.says.length=0;
   G.bannerT=0; G.zoneT=0; G.curZone=null; G.fade=0; G.shake=0;
-  G.cam.x=0; G.cam.y=100;
+  startEpisode(1);
+  G.objective=def.objective;
 }
 
 function updateGame(dt){
@@ -215,7 +212,8 @@ function updateGame(dt){
   const z=zoneAt(p.x+p.w/2);
   /* an episode card already names the place — do not queue a zone title behind it */
   if(z!==G.curZone){ G.curZone=z; G.zoneName=z.name; G.zoneT=(G.cardT>0)?0:3.2; }
-  G.voyage=clamp((p.x-1900)/(10100-1900),0,1);
+  G.voyage=LV.theme==='ferry'?clamp((p.x-1900)/(10100-1900),0,1):
+    clamp((p.x-(LV.minX||0))/Math.max(1,LV.width-(LV.minX||0)),0,1);
   G.rock=Math.sin(G.time*0.62)*1.0+Math.sin(G.time*0.37+1.3)*0.55;
 
   /* camera */
@@ -242,7 +240,9 @@ function updateGame(dt){
 
   /* audio bed */
   const zb=zoneBlend(p.x+p.w/2);
-  if(LV.theme==='beach') Sfx.ambience(0.30+drizzleAmt()*0.5,0);
+  if(LV.theme==='montlake') Sfx.ambience(0.12+zb.rain*0.18,0);
+  else if(LV.theme==='waterfront') Sfx.ambience(0.34+zb.rain*0.22,0.04);
+  else if(LV.theme==='beach') Sfx.ambience(0.30+drizzleAmt()*0.5,0);
   else if(LV.theme==='forest') Sfx.ambience(0.16,0);
   else if(LV.theme==='wildbeach') Sfx.ambience(0.42+drizzleAmt()*0.5,0);
   else Sfx.ambience(zb.rain, p.x>2200?1:0.35);
@@ -250,7 +250,9 @@ function updateGame(dt){
      a woodpecker somewhere back in the timber */
   G.ambNext=(G.ambNext===undefined?4:G.ambNext)-dt;
   if(G.ambNext<=0){
-    if(LV.theme==='beach'){ Sfx.gullFar(); G.ambNext=6+Math.random()*10; }
+    if(LV.theme==='montlake'){ Sfx.gust(); G.ambNext=10+Math.random()*14; }
+    else if(LV.theme==='waterfront'){ Sfx.gullFar(); G.ambNext=6+Math.random()*9; }
+    else if(LV.theme==='beach'){ Sfx.gullFar(); G.ambNext=6+Math.random()*10; }
     else if(LV.theme==='wildbeach'){ (Math.random()<0.55?Sfx.gust():Sfx.gullFar()); G.ambNext=7+Math.random()*11; }
     else if(LV.theme==='forest'){ Sfx.woodpecker(); G.ambNext=10+Math.random()*13; }
     else { if(!zb.zone.interior) Sfx.gullFar(); G.ambNext=8+Math.random()*10; }
@@ -271,7 +273,9 @@ function render(){
   const camy=Math.round(G.cam.y + (sh?rnd(-sh,sh):0) + G.rock*1.4);
   const zb=zoneBlend(p.x+p.w/2);
 
-  if(LV.theme==='beach') drawBeachSky(camx,camy,G.rock);
+  if(LV.theme==='montlake') drawMontlakeSky(camx,camy,G.rock);
+  else if(LV.theme==='waterfront') drawWaterfrontSky(camx,camy,G.rock);
+  else if(LV.theme==='beach') drawBeachSky(camx,camy,G.rock);
   else if(LV.theme==='forest') drawForestSky(camx,camy,G.rock);
   else if(LV.theme==='wildbeach') drawWildSky(camx,camy,G.rock);
   else { drawSkyAndSea(camx,camy,G.voyage,G.rock); drawInterior(zb.interior,zb.zone); }

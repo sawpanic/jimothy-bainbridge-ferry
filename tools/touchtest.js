@@ -1,9 +1,9 @@
 /* Verifies the floating digital movement zone, dedicated HOP thumb, independent
    releases, down+direction, cancellation, and background cleanup. */
-const { chromium } = require('playwright');
+const { launchChromium } = require('./playwright-browser');
 const path = require('path');
 (async () => {
-  const b = await chromium.launch();
+  const b = await launchChromium();
   const p = await (await b.newContext({ viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.goto('file://' + path.resolve('dist/jimothy.html')); await p.waitForTimeout(500);

@@ -14,7 +14,8 @@ function makePlayer(x,y){
     state:'idle', animT:0, stateT:0, chargeT:0, charging:false, coyote:0, buffer:0,
     hurtT:0, invuln:0, hidden:false, bar:null, barCool:0, dropT:0, kipLock:false,
     squash:1, stretch:1, gait:0, blink:0, blinkT:rnd(1,3), tail:[], ear:0, prevBottom:y+STAND_H,
-    respawn:{x:x,y:y}, hasBag:false, hasBread:false, riding:null, sniffT:0, lockT:0, slideT:0, landT:0, wet:0, cheerT:0, eatT:0, dead:false,
+    respawn:{x:x,y:y}, hasBag:false, hasBread:false, riding:null, sniffT:0, lockT:0, slideT:0, landT:0, wet:0, cheerT:0, eatT:0,
+    waveT:0, waveBig:false, rayWonderT:0, dead:false,
     swingJumpLock:false, swingCharging:false, swingChargeT:0,
     hangSway:0, hangPhase:0,
     /* M2: idle ladder + secondary motion + stride events */
@@ -40,6 +41,9 @@ function footfall(G,p,which){
     spawnP('dust',fx,fy,1,{ry:16,rx:20,life:0.32,r:2.6,col:'#b9b1a0'});
     if(Math.abs(p.vx)>140) spawnP('crumb',fx,fy-1,1,{ry:-60,rx:40,life:0.35,r:1.8,col:'#a8a294'});
     if(typeof Marks!=='undefined') stampPaw(fx,fy,p.facing,surf);
+  } else if(surf==='leaves'){
+    spawnP('crumb',fx,fy-1,2,{ry:-74,rx:52,life:0.46,r:2.8,col:which==='front'?'#bd742f':'#8f4330'});
+    if(typeof Marks!=='undefined') stampPaw(fx,fy,p.facing,'wet');
   } else if(surf==='shallow'){
     spawnP('splash',fx,fy,2,{ry:-80,rx:40,life:0.35,r:2.4});
   } else if(surf==='moss'||surf==='barkfloor'){
@@ -138,11 +142,14 @@ function updatePlayer(G,dt){
   p.prevFacing=p.facing;
   p.coyote-=dt; p.buffer-=dt; p.invuln-=dt; p.barCool-=dt; p.dropT-=dt;
   p.landT=Math.max(0,p.landT-dt); p.cheerT=Math.max(0,p.cheerT-dt);
+  p.waveT=Math.max(0,(p.waveT||0)-dt);
+  p.rayWonderT=Math.max(0,(p.rayWonderT||0)-dt);
   p.blinkT-=dt; if(p.blinkT<=0){ p.blink=0.12; p.blinkT=rnd(1.8,4.6); }
   p.blink=Math.max(0,p.blink-dt);
   if(I.jumpPressed) p.buffer=BUFFER;
 
   const dir = (I.right?1:0)-(I.left?1:0);
+  if(p.lockT<=0&&(dir||I.jumpPressed||I.jumpHeld||I.down)) p.waveT=0;
 
   /* ---- SCRIPTED PAUSE (being fed, sniffing) ---- */
   if(p.lockT>0){
@@ -251,7 +258,10 @@ function updatePlayer(G,dt){
     if(p.onGround && p.furrowAcc>10){
       p.furrowAcc=0;
       const surf=surfaceUnder(p);
-      if(surf==='sand'||surf==='wildsand') stampFurrow(p.x+p.w/2,p.y+p.h-1,sign(p.vx));
+      if(surf==='sand'||surf==='wildsand'||surf==='leaves'){
+        stampFurrow(p.x+p.w/2,p.y+p.h-1,sign(p.vx));
+        if(surf==='leaves') spawnP('crumb',p.x+p.w/2,p.y+p.h-2,2,{ry:-84,rx:64,life:0.48,r:3,col:'#a95b2e'});
+      }
     }
     p.vx -= sign(p.vx)*620*dt;
     if(dir && sign(dir)===sign(p.vx)) p.vx += dir*260*dt;
@@ -323,6 +333,14 @@ function updatePlayer(G,dt){
   for(const f of LV.fields){
     if(!rectHit(p,f)) continue;
     if(f.kind==='wind'){ p.vx += f.force*dt*(p.onGround?0.55:1); }
+    else if(f.kind==='sailgust'){
+      const on=Math.sin(G.time*1.5+(f.phase||0))>0.05;
+      if(on){
+        p.vx+=f.force*dt*(p.onGround?0.42:0.78);
+        p.vy=Math.min(p.vy,-f.lift*0.48);
+        if(Math.random()<0.18) spawnP('dust',p.x+p.w/2,p.y+p.h,1,{ry:-80,rx:44,life:0.42,r:4,col:'#e7e2d8'});
+      }
+    }
     else if(f.kind==='vent'){
       const on = (Math.sin(G.time*1.6+ (f.phase||0))>-0.2);
       if(on){ p.vy = Math.min(p.vy, -f.power*0.62); if(Math.random()<0.5) spawnP('steam',p.x+p.w/2,p.y+p.h,1,{ry:-40,rx:24,life:0.5,r:5}); }

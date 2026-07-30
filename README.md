@@ -6,6 +6,11 @@ Ships as a single self-contained HTML file.
 
 **Play online:** https://sawpanic.github.io/jimothy-bainbridge-ferry/
 
+Chapter One now opens on a rainy Halloween walk through Montlake, continues
+past the public Seattle Aquarium waterfront, and then joins the original ferry
+journey to Bainbridge Island. Four anonymous neighborhood friends wave from
+different decorated blocks. Pause or loaf near each one and Jimothy waves back.
+
 **Play:** open `dist/jimothy.html` in any browser (works from `file://`).
 Phone: touch anywhere on the left side and a small floating stick appears under
 your thumb. Slide left/right to scurry or down to loaf and belly-slide; the
@@ -30,7 +35,7 @@ src/            game source, concatenated in filename order
   00-head.html    page shell, CSS, touch-control DOM
   05-boot-consts.js
   10-core-ink.js  math, seeded-wobble ink kit, props, audio, input
-  20-23-*.js      levels as data (ferry, shore, forest, spit)
+  20-25-*.js      levels as data (ferry, shore, forest, spit, Montlake, waterfront)
   30-player.js    movement, stride/stance system
   35-marks.js     world memory (prints, furrows), weather, post toggles
   40-entities.js  people (Alan, Nancy, passengers) and interactive cast
@@ -51,7 +56,7 @@ node build.js
 ```
 
 Concatenates `src/` in filename order and inlines the fonts. No bundler,
-no dependencies. Output is `dist/jimothy.html` (~470 KB).
+no dependencies. Output is `dist/jimothy.html` (~580 KB).
 
 GitHub Pages serves the same deterministic build from the root `index.html`.
 
@@ -65,6 +70,7 @@ node tools/touchtest.js   # verifies a held direction survives a HOP tap (multi-
 node tools/movementtest.js # verifies swing pumping/launches and bar kips/drops
 node tools/phone.js       # phone-viewport screenshots
 node tools/dentest.js     # verifies earned-only, replay-safe Den persistence and layouts
+node tools/montlake-test.js # verifies the new Chapter One stages, cast, waves, and layouts
 ```
 
 Run `node build.js && node tools/beats.js` after every source change.

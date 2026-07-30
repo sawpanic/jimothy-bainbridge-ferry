@@ -138,8 +138,10 @@ function stride(u,fwd,lift){
 function drawJimothy(g,p){
   const t=p.animT||0, face=p.facing||1;
   /* idle poses override the physics state for drawing only */
+  const waving=(p.waveT||0)>0;
   let st=p.state||'idle';
   if(p.idlePose && st==='idle') st = (p.idlePose==='sniff2') ? 'sniff' : p.idlePose;
+  if(waving&&st!=='loaf') st='idle';
   const sq=p.squash||1, str=p.stretch||1;
   const spd=Math.min(1,Math.abs(p.vx||0)/252);
   /* secondary motion: ears and tail lag the body by a few frames */
@@ -268,7 +270,9 @@ function drawJimothy(g,p){
     BY+=s2*2.4; headDrop+=s2*0.8;
   }
   tailA+=lag*0.30;                                 // the tail trails the body
+  if((p.rayWonderT||0)>0){ tailA=2.44+Math.sin(t*1.8)*0.08; tailCurl=-0.38; }
   if(p.cheerT>0){ BY-=Math.abs(Math.sin(t*9))*3; eye='squint'; }
+  if(waving){ eye='squint'; headDrop=-0.8; }
 
   g.save();
   g.scale(face,1);
@@ -508,7 +512,7 @@ function drawJimothy(g,p){
   const pawA=(fx,hx)=>clamp((fx-hx)*0.02,-0.4,0.4);
   if(showLegs===true){
     limb(g,HIPB[0],HIPB[1],fB[0],fB[1],-1,3.0,FURX,st==='run'?aB:pawA(fB[0],HIPB[0]));
-    limb(g,HIPF[0],HIPF[1],fF[0],fF[1], 1,3.0,FURX,st==='run'?aF:pawA(fF[0],HIPF[0]));
+    if(!waving) limb(g,HIPF[0],HIPF[1],fF[0],fF[1], 1,3.0,FURX,st==='run'?aF:pawA(fF[0],HIPF[0]));
   } else if(showLegs==='splay'){
     limb(g,HIPF[0],HIPF[1]+3,HIPF[0]+15,gy,1,2.8,FURX,0.3);
     limb(g,HIPB[0],HIPB[1]+3,HIPB[0]-14,gy,-1,2.8,FURX,-0.3);
@@ -517,7 +521,7 @@ function drawJimothy(g,p){
     g.globalAlpha=1;
   } else if(showLegs==='tuck'){
     limb(g,HIPB[0],HIPB[1]+2,HIPB[0]-4,gy,-1,2.8,FURX,0);
-    limb(g,HIPF[0],HIPF[1]+2,HIPF[0]+5,gy, 1,2.8,FURX,0);
+    if(!waving) limb(g,HIPF[0],HIPF[1]+2,HIPF[0]+5,gy, 1,2.8,FURX,0);
   } else if(showLegs==='scratch'){
     limb(g,HIPF[0],HIPF[1],fF[0],fF[1],1,3.0,FURX,0);
     // the scratching hind paw, up against the flank, going fast
@@ -546,6 +550,12 @@ function drawJimothy(g,p){
     limb(g,HIPB[0]-2,HIPB[1]+2,HIPB[0]-10,gy+2,-1,2.6,FURD,-.1);
     g.restore();
     limb(g,HIPB[0]+2,HIPB[1]+2,HIPB[0]-7,gy+3,-1,2.9,FURX,.05);
+  }
+  if(waving&&st!=='hang'&&st!=='swing'){
+    const big=p.waveBig?1.0:0.76;
+    const wy=-56-Math.abs(Math.sin(t*7.5))*6*big;
+    const wx=HIPF[0]+12+Math.sin(t*7.5)*5*big;
+    limb(g,HIPF[0],HIPF[1]-2,wx,wy,1,3.0,FURX,-1.18+Math.sin(t*7.5)*0.22);
   }
   if(st==='hang'){
     // both front paws grip above; the long hind legs dangle

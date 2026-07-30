@@ -3,7 +3,7 @@
    menu crash). Usage:
      node tools/beats.js <file.html> <outdir> [--phone]
    Deterministic: fixed timestep stepping, fixed time base per shot. */
-const { chromium } = require('playwright');
+const { launchChromium } = require('./playwright-browser');
 const fs = require('fs');
 const path = require('path');
 
@@ -14,13 +14,24 @@ fs.mkdirSync(outdir, { recursive: true });
 
 /* the named beats — the storyboard of the game */
 const BEATS = [
-  ['ch1_colman_dock',    1, 0,   520],
-  ['ch1_public_market',  1, 0,  1500],
-  ['ch1_vehicle_deck',   1, 0,  2900],
-  ['ch1_cabin',          1, 0,  5600],
-  ['ch1_vending',        1, 0,  7048],
-  ['ch1_outdoor_deck',   1, 0,  8600],
-  ['ch1_bainbridge',     1, 0, 11400],
+  ['ch1_dark_craftsman', 1, 1,   700],
+  ['ch1_yellow_wave',    1, 1,  1860],
+  ['ch1_owl_pumpkins',   1, 1,  3160],
+  ['ch1_webbed_stair',   1, 1,  5150],
+  ['ch1_skeleton_swing', 1, 1,  7240],
+  ['ch1_pirate_porch',   1, 1,  9600],
+  ['ch1_four_waves',     1, 1, 11410],
+  ['ch1_oculus',         1, 2,  1120],
+  ['ch1_aquarium_piers', 1, 2,  3300],
+  ['ch1_pier_58',        1, 2,  4780],
+  ['ch1_colman_gateway', 1, 2,  6600],
+  ['ch1_colman_dock',    1, 3,   520],
+  ['ch1_public_market',  1, 3,  1500],
+  ['ch1_vehicle_deck',   1, 3,  2900],
+  ['ch1_cabin',          1, 3,  5600],
+  ['ch1_vending',        1, 3,  7048],
+  ['ch1_outdoor_deck',   1, 3,  8600],
+  ['ch1_bainbridge',     1, 3, 11400],
   ['ep1_frog_rock',      2, 1,  -830],
   ['ep1_heron_shallows', 2, 1,   760],
   ['ep1_leaning_log',    2, 1,  1180],
@@ -39,7 +50,7 @@ const BEATS = [
 ];
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await launchChromium();
   const vp = phone ? { width: 852, height: 393 } : { width: 1080, height: 640 };
   const ctxOpts = { viewport: vp, deviceScaleFactor: 2 };
   if (phone) { ctxOpts.hasTouch = true; ctxOpts.isMobile = true; }
@@ -67,7 +78,7 @@ const BEATS = [
   for (const [name, ch, ep, x] of BEATS) {
     await page.evaluate(([ch, ep, x]) => {
       resetGame(ch);
-      if (ch === 2 && ep > 1) startEpisode(ep);
+      if (ep > 1) startEpisode(ep);
       G.state = 'playing';
       const p = G.p;
       p.x = x; p.y = FLOOR - STAND_H; p.vx = 0; p.vy = 0; p.onGround = true;
@@ -101,11 +112,13 @@ const BEATS = [
     await page.keyboard.down('ArrowDown'); await page.waitForTimeout(300); await page.keyboard.up('ArrowDown');
     await page.keyboard.up('ArrowRight');
   }
-  // chapter 1 sweep
-  await page.evaluate(() => { resetGame(1); G.state = 'playing'; });
-  await page.keyboard.down('ArrowRight');
-  for (let i = 0; i < 12; i++) { await key('Space', 150); await page.waitForTimeout(220); }
-  await page.keyboard.up('ArrowRight');
+  // chapter 1 sweep: neighborhood, waterfront, and ferry
+  for (let ep = 1; ep <= 3; ep++) {
+    await page.evaluate((ep) => { resetGame(1); if (ep > 1) startEpisode(ep); G.state = 'playing'; }, ep);
+    await page.keyboard.down('ArrowRight');
+    for (let i = 0; i < 12; i++) { await key('Space', 150); await page.waitForTimeout(220); }
+    await page.keyboard.up('ArrowRight');
+  }
   // the ending: drive the rowboat scene directly
   await page.evaluate(() => {
     resetGame(2); startEpisode(2); G.state = 'playing';

@@ -132,9 +132,12 @@ function fogAmt(){
    applied as two translucent washes so cached art stays valid. */
 function chapterProgress(){
   if(!G.p||!LV.width) return 0;
-  if(G.chapter===1) return clamp(G.voyage,0,1);
   const ep=(G.episode||1)-1;
-  return clamp((ep+clamp(G.p.x/LV.width,0,1))/3,0,1);
+  const stages=(typeof chapterStages==='function')?chapterStages(G.chapter):[];
+  const count=Math.max(1,stages.length||3);
+  const x0=LV.minX===undefined?0:LV.minX;
+  const local=clamp((G.p.x-x0)/Math.max(1,LV.width-x0),0,1);
+  return clamp((ep+local)/count,0,1);
 }
 /* the grade is applied inside drawPaper's existing tint fill, so the
    whole post stack costs the same number of full-screen ops as v17 */

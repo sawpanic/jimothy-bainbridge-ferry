@@ -2,7 +2,7 @@
    Usage: node shoot.js <file.html> <outdir> [--phone]
    Produces: scene shots across both chapters, character close-ups, and a
    clipping report for every sprite type used by every level. */
-const { chromium } = require('playwright');
+const { launchChromium } = require('./playwright-browser');
 const fs = require('fs');
 const path = require('path');
 
@@ -13,7 +13,7 @@ const portrait = process.argv.includes('--portrait');
 fs.mkdirSync(outdir, { recursive: true });
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await launchChromium();
   const vp = phone ? (portrait ? { width: 393, height: 852 } : { width: 852, height: 393 })
                    : { width: 1080, height: 640 };
   const ctxOpts = { viewport: vp, deviceScaleFactor: 2 };
@@ -47,7 +47,7 @@ fs.mkdirSync(outdir, { recursive: true });
     await page.evaluate(([chapter, episode, x, opts]) => {
       opts = opts || {};
       resetGame(chapter);
-      if (chapter === 2 && episode > 1) startEpisode(episode);
+      if (episode > 1) startEpisode(episode);
       G.state = 'playing';
       const p = G.p;
       p.x = x; p.y = (opts.y !== undefined ? opts.y : FLOOR - STAND_H);
@@ -60,9 +60,17 @@ fs.mkdirSync(outdir, { recursive: true });
   };
 
   if (!castOnly) {
-    // Chapter 1 — ferry: sweep of scenes
-    const ch1 = [200, 900, 1700, 2600, 3400, 4200, 5000, 5800, 6600, 7400, 8200, 9000, 9800, 10600, 11400, 12000];
-    for (const x of ch1) { await go(1, 0, x); await shot('ch1_x' + x); }
+    // Chapter 1, stage 1 — Montlake Halloween
+    const montlake = [200, 900, 1800, 3000, 4200, 5200, 6400, 7240, 8400, 9600, 10600, 11410, 12100];
+    for (const x of montlake) { await go(1, 1, x); await shot('ch1_montlake_x' + x); }
+
+    // Chapter 1, stage 2 — public waterfront and Aquarium exteriors
+    const waterfront = [200, 850, 1300, 2200, 3000, 3700, 4300, 4900, 5600, 6300, 6900];
+    for (const x of waterfront) { await go(1, 2, x); await shot('ch1_waterfront_x' + x); }
+
+    // Chapter 1, stage 3 — the original ferry
+    const ferry = [200, 900, 1700, 2600, 3400, 4200, 5000, 5800, 6600, 7400, 8200, 9000, 9800, 10600, 11400, 12000];
+    for (const x of ferry) { await go(1, 3, x); await shot('ch1_ferry_x' + x); }
 
     // Chapter 2 ep1 — Point Monroe shore
     const ep1 = [150, 700, 1300, 1900, 2500, 3100, 3700, 4300, 4900, 5400, 6000, 6700, 7200];
@@ -109,6 +117,10 @@ fs.mkdirSync(outdir, { recursive: true });
     reg('passenger', () => drawPerson({x:-15,y:-70,w:30,h:70,t:t,dir:1,hop:0,hat:true}, 'passenger'), 3.4, 240, 300);
     reg('passenger2',() => drawPerson({x:-15,y:-70,w:30,h:70,t:t,dir:1,hop:0,hat:false}, 'passenger'), 3.4, 240, 300);
     reg('deckhand',  () => drawPerson({x:-15,y:-70,w:30,h:70,t:t,dir:1,hop:0,alert:0.5}, 'deckhand'), 3.4, 240, 300);
+    reg('neighbor_blue_tall', () => drawNeighborKid({x:0,y:-126,h:126,variant:'blueTall',face:1,wave:1,tableau:false}, G), 2.5, 240, 340);
+    reg('neighbor_blue_dark', () => drawNeighborKid({x:0,y:-108,h:108,variant:'blueDark',face:1,wave:1,tableau:false}, G), 2.7, 240, 340);
+    reg('neighbor_blue_sandy',() => drawNeighborKid({x:0,y:-92,h:92,variant:'blueSandy',face:1,wave:1,tableau:false}, G), 3.0, 240, 340);
+    reg('neighbor_yellow',    () => drawNeighborKid({x:0,y:-68,h:68,variant:'yellowCurls',face:1,wave:1,tableau:false}, G), 3.5, 240, 340);
     reg('eagle_soar',() => drawEagle({x:0,y:0,mode:'soar',flap:2,face:1}, t), 5, 260, 200);
     reg('eagle_perch',()=> drawEagle({x:0,y:0,mode:'perch',h:26,look:0.5,ruffle:0,face:1}, t), 5, 240, 150);
     reg('seal_haul', () => drawSeal({x:0,y:0,mode:'haul',face:1,lift:1,breathe:0.5,look:1}, t), 5, 240, 200);
@@ -140,11 +152,13 @@ fs.mkdirSync(outdir, { recursive: true });
     const uses = new Map();
     const collect = (L) => {
       for (const pr of L.props) {
+        if (typeof isCityProp === 'function' && isCityProp(pr.type)) continue;
         const key = pr.type + '|' + Math.round(pr.w) + '|' + Math.round(pr.h) + '|' + (pr.seed & 3);
         uses.set(key, { type: pr.type, w: pr.w, h: pr.h, seed: pr.seed });
       }
     };
-    collect(buildFerry()); collect(buildShore()); collect(buildSpit()); collect(buildForest());
+    collect(buildMontlake()); collect(buildWaterfront()); collect(buildFerry());
+    collect(buildShore()); collect(buildSpit()); collect(buildForest());
     const bad = [];
     for (const u of uses.values()) {
       spriteCache.clear();

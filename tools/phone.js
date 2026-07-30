@@ -1,5 +1,5 @@
 /* iPhone-viewport shots: menu + scenes with touch pad overlaid */
-const { chromium } = require('playwright');
+const { launchChromium } = require('./playwright-browser');
 const path = require('path');
 const fs = require('fs');
 
@@ -8,7 +8,7 @@ const outdir = process.argv[3] || 'shots_phone';
 fs.mkdirSync(outdir, { recursive: true });
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await launchChromium();
   for (const [tag, vp] of [['land', {width:852,height:393}], ['port', {width:393,height:852}]]) {
     const context = await browser.newContext({ viewport: vp, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
     const page = await context.newPage();
@@ -25,7 +25,7 @@ fs.mkdirSync(outdir, { recursive: true });
     const go = async (chapter, episode, x) => {
       await page.evaluate(([chapter, episode, x]) => {
         resetGame(chapter);
-        if (chapter === 2 && episode > 1) startEpisode(episode);
+        if (episode > 1) startEpisode(episode);
         G.state='playing';
         const p=G.p; p.x=x; p.y=FLOOR-STAND_H; p.vx=0;p.vy=0;p.onGround=true;
         G.cam.x=Math.max((LV.minX!==undefined?LV.minX:-60),x-VW/2); G.cam.y=100;
@@ -33,7 +33,17 @@ fs.mkdirSync(outdir, { recursive: true });
       }, [chapter, episode, x]);
       await step(50);
     };
-    for (const [name, ch, ep, x] of [['ch1_dock',1,0,600],['ch1_deck',1,0,3400],['ep1_beach',2,1,1900],['ep1_swing',2,1,2500],['ep3_forest',2,3,2950]]) {
+    for (const [name, ch, ep, x] of [
+      ['ch1_house',1,1,700],
+      ['ch1_four_waves',1,1,11410],
+      ['ch1_oculus',1,2,1120],
+      ['ch1_aquarium',1,2,3300],
+      ['ch1_dock',1,3,600],
+      ['ch1_deck',1,3,3400],
+      ['ep1_beach',2,1,1900],
+      ['ep1_swing',2,1,2500],
+      ['ep3_forest',2,3,2950]
+    ]) {
       await go(ch, ep, x);
       await page.screenshot({ path: `${outdir}/${tag}_${name}.png` });
     }

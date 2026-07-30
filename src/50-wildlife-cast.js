@@ -1080,6 +1080,7 @@ function drawEntities(G,camx){
     else if(e.kind==='dog') entShadow(e.x+2,e.y+e.h+1.5,22);
     else if(e.kind==='passenger'||e.kind==='deckhand') entShadow(e.x+e.w/2,e.y+e.h+1,14*(e.big||1));
     else if(e.kind==='gent'||e.kind==='woman') entShadow(e.x+e.w/2,e.y+e.h+1,15*(e.big||1));
+    else if(e.kind==='neighborKid') entShadow(e.x,e.y+e.h+1,11,0.10);
     else if(e.kind==='gull'&&e.mode==='perch') entShadow(e.x+2,e.y+17,16,0.11);
     else if(e.kind==='seal'&&e.mode==='haul'&&!e.silly) entShadow(e.x,e.y+8,34,0.10);
     else if(e.kind==='tractor') entShadow(e.x+e.w*0.06,e.y+2,e.w*0.5,0.11);
@@ -1099,6 +1100,7 @@ function drawEntities(G,camx){
     else if(e.kind==='swing') drawSwing(e,G);
     else if(e.kind==='gent') drawGent(e,G);
     else if(e.kind==='woman') drawWoman(e,G);
+    else if(e.kind==='neighborKid') drawNeighborKid(e,G);
     else if(e.kind==='crab') drawCrab(e,G);
     else if(e.kind==='hermitCrab') drawHermitCrab(e,G);
     else if(e.kind==='bagdrop'){

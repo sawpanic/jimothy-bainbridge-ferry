@@ -1,7 +1,8 @@
 /* ============================================================
    THE WORLD — sky, sea, a receding city, an arriving island
    ============================================================ */
-const SURF={dock:1,steel:1,carpet:1,wetdeck:1,ramp:1,sand:1,deck:1,rampstep:1,moss:1,barkfloor:1,wildsand:1};
+const SURF={dock:1,steel:1,carpet:1,wetdeck:1,ramp:1,sand:1,deck:1,rampstep:1,
+            moss:1,barkfloor:1,wildsand:1,leaves:1,sidewalk:1,stone:1,promenade:1};
 
 function skyWindows(g,x,y,w,h,warmth){
   g.save(); g.globalAlpha=0.5;
@@ -915,6 +916,7 @@ function drawProps(camx,front){
     if(pr.x>camx+VW+120||pr.x+pr.w<camx-120) continue;
     if(pr.type==='pier_gap'){ drawPilings(pr); continue; }
     if(pr.type==='puddleart'){ drawPuddle(pr); continue; }
+    if(typeof isCityProp==='function'&&isCityProp(pr.type)){ drawCityProp(pr,G); continue; }
     if(pr.type==='pumpkintable'){
       const fl=0.78+Math.sin(performance.now()*0.0021)*0.10+Math.sin(performance.now()*0.0071)*0.05;
       ctx.save(); ctx.globalAlpha=0.30*fl;
@@ -1006,14 +1008,17 @@ function drawSays(G){
 function drawFields(G,camx){
   for(const f of LV.fields){
     if(f.x>camx+VW||f.x+f.w<camx) continue;
-    if(f.kind==='wind'){
+    if(f.kind==='wind'||f.kind==='sailgust'){
       ctx.save(); ctx.strokeStyle=C.white; ctx.lineWidth=2;
       for(let i=0;i<9;i++){
         const yy=f.y+hash01(i*2.3)*f.h;
         const tt=(performance.now()*0.001*(200+hash01(i)*180)+hash01(i*5)*600);
         const xx=f.x+f.w - (tt%(f.w+180));
         ctx.globalAlpha=0.30;
-        ctx.beginPath(); ctx.moveTo(xx,yy); ctx.quadraticCurveTo(xx+34,yy-5,xx+70,yy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(xx,yy);
+        if(f.kind==='sailgust') ctx.quadraticCurveTo(xx+34,yy-18,xx+70,yy-32);
+        else ctx.quadraticCurveTo(xx+34,yy-5,xx+70,yy);
+        ctx.stroke();
       }
       ctx.restore();
     } else if(f.kind==='vent'){
@@ -1088,10 +1093,12 @@ function drawHUD(G){
   ctx.save();
   ctx.textAlign='left';
   const bain = (G.chapter===2);
+  const prologue=(G.chapter===1&&LV.theme!=='ferry');
   /* keep everything out from under the notch / island */
-  ctx.save(); ctx.translate(SAFE.l,SAFE.t);
-  inkPanel(14,14,bain?302:168,42,3);
-  if(bain){
+  if(!prologue){
+    ctx.save(); ctx.translate(SAFE.l,SAFE.t);
+    inkPanel(14,14,bain?302:168,42,3);
+    if(bain){
     /* one HUD for the whole Bainbridge adventure — it does not change
        between the beach, the spit and the forest */
     ctx.save(); ctx.translate(34,36);
@@ -1115,7 +1122,7 @@ function drawHUD(G){
     ctx.fillText(String(G.bread),176,42);
     ctx.save(); ctx.translate(222,34); hudSilver(ctx,G.silver>0?1:0.34); ctx.restore();
     ctx.fillText(G.silver+' / '+SILVER_TOTAL,238,42);
-  } else {
+    } else {
     ctx.save(); ctx.translate(36,36);
     ctx.fillStyle=C.warm2; ctx.strokeStyle=C.ink; ctx.lineWidth=1.5;
     for(let i=0;i<3;i++){ ctx.save(); ctx.rotate(-0.3+i*0.3); ctx.beginPath(); ctx.rect(-2,-11,4,14); ctx.fill(); ctx.stroke(); ctx.restore(); }
@@ -1127,8 +1134,9 @@ function drawHUD(G){
     ctx.strokeStyle=C.ink; ctx.lineWidth=1.1; ctx.beginPath(); ctx.arc(0,0,4,0,6.3); ctx.stroke();
     ctx.restore();
     ctx.fillText(String(G.shinies),128,42);
+    }
+    ctx.restore();
   }
-  ctx.restore();
 
   if(G.objective){
     /* portrait: the objective drops below the counters instead of colliding */
@@ -1242,6 +1250,13 @@ function drawChapterCard(x,y,w,h,sel,title,sub,kind,t){
     ctx.fillStyle=C.paper2; ctx.strokeStyle=C.ink; ctx.lineWidth=1.6;
     ctx.beginPath(); ctx.roundRect? ctx.roundRect(x+w*0.34,y+10+h*0.33,w*0.34,h*0.10,3):ctx.rect(x+w*0.34,y+10+h*0.33,w*0.34,h*0.10);
     ctx.fill(); ctx.stroke();
+    /* A tiny visual sentence: neighborhood dusk, then skyline and ferry. */
+    ctx.fillStyle='#343a3a'; ctx.strokeStyle=C.ink; ctx.lineWidth=1.3;
+    ctx.fillRect(x+w*0.08,y+10+h*0.26,w*0.22,h*0.15); ctx.strokeRect(x+w*0.08,y+10+h*0.26,w*0.22,h*0.15);
+    ctx.beginPath(); ctx.moveTo(x+w*0.07,y+10+h*0.26); ctx.lineTo(x+w*0.19,y+10+h*0.18);
+    ctx.lineTo(x+w*0.31,y+10+h*0.26); ctx.closePath(); ctx.fill(); ctx.stroke();
+    cityPumpkin(ctx,x+w*0.12,y+10+h*0.45,5,1,true);
+    cityPumpkin(ctx,x+w*0.25,y+10+h*0.45,6,2,true);
   } else {
     /* Chapter Two: the island itself — Rainier, the grey house on its bank,
        the spit running out, and the big firs waiting at the far end */
@@ -1370,7 +1385,7 @@ function drawTitle(G){
   ctx.font='italic 21px "Iowan Old Style",Gelasio,Georgia,serif';
   ctx.fillText('the short-spine raccoon of Seattle',0,32);
   ctx.font='17px "Iowan Old Style",Gelasio,Georgia,serif'; ctx.globalAlpha=0.75;
-  ctx.fillText('Chapter One  ·  The Bainbridge Ferry',0,62);
+  ctx.fillText('Chapter One  \u00b7  Montlake to the Bainbridge Ferry',0,62);
   ctx.restore();
 
   // Jimothy on the title
@@ -1419,7 +1434,7 @@ function drawWin(G){
     'snacks recovered  \u00b7  '+G.snacks,
     'shiny things  \u00b7  '+G.shinies+' / '+LV.pickups.filter(k=>k.kind==='shiny').length,
     'small mishaps  \u00b7  '+G.oops,
-    'crossing time  \u00b7  '+tstr
+    'Seattle journey  \u00b7  '+tstr
   ];
   lines.forEach((l,i)=>ctx.fillText(l,W/2,H*0.40+i*27));
   if(bain && G.silver>=SILVER_TOTAL){        // the medallion, for a complete set

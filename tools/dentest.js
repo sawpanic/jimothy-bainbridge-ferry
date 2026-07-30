@@ -1,7 +1,7 @@
 /* Focused Jimothy's Den QA: separate destination, earned-only decoration,
    replay-safe acquisition, persistence, correct procedural hero, and mobile
    layout. Runs against the deterministic single-file build. */
-const { chromium } = require('playwright');
+const { launchChromium } = require('./playwright-browser');
 const path = require('path');
 const fs = require('fs');
 
@@ -11,7 +11,7 @@ const outdir=process.argv[3]||'shots/den';
 fs.mkdirSync(outdir,{recursive:true});
 
 (async()=>{
-  const browser=await chromium.launch();
+  const browser=await launchChromium();
   let pass=true;
   for(const [tag,viewport] of [
     ['desktop',{width:960,height:540}],
@@ -57,7 +57,7 @@ fs.mkdirSync(outdir,{recursive:true});
         updateEntities(G,1/60);
         return k.got;
       };
-      resetGame(1); G.state='playing';
+      resetGame(1); startEpisode(3); G.state='playing';
       const mmsCollected=collectKind('ferryMms');
 
       resetGame(2); G.state='playing';

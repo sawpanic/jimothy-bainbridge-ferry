@@ -8,6 +8,9 @@ function updateEntities(G,dt){
     if(!e) continue;                       // the level can be swapped mid-frame
     e.t+=dt;
     const near = Math.abs((e.x||0)-p.x)<1500;
+    if(e.kind==='neighborKid'){
+      updateNeighborKid(G,e,dt); continue;
+    }
     if(e.kind==='swing'||e.kind==='gent'||e.kind==='woman'||e.kind==='crab'||e.kind==='hermitCrab'){
       updateBeachEntity(G,e,dt,i); continue;
     }
@@ -372,6 +375,7 @@ function updateBeachEntity(G,e,dt,i){
 }
 
 function drawSwing(e,G){
+  if(e.city){ drawSkeletonTreeSwing(e,G); return; }
   const g=ctx;
   const s=swingSeat(e);
   // two driftwood uprights + the top branch

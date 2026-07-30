@@ -2352,6 +2352,10 @@ function drawSurface(s,camx){
   if(s.type==='sand'||s.type==='wildsand'){ fill='#a8a294'; top='#c4bdab'; }
   else if(s.type==='moss'){ fill='#4e4a3c'; top='#6f8a4b'; }
   else if(s.type==='barkfloor'){ fill='#5a4b3b'; top='#7d6a52'; }
+  else if(s.type==='leaves'){ fill='#4d4942'; top='#8b5b38'; }
+  else if(s.type==='sidewalk'){ fill='#626568'; top='#8e9291'; }
+  else if(s.type==='stone'){ fill='#555650'; top='#77786f'; }
+  else if(s.type==='promenade'){ fill='#596266'; top='#899597'; }
   else if(s.type==='deck'||s.type==='rampstep'){ fill='#6d6458'; top='#8f8574'; }
   else if(s.type==='steel'){ fill=C.g2; top=C.g1; }
   else if(s.type==='carpet'){ fill=C.g3; top=C.rust; }
@@ -2368,7 +2372,7 @@ function drawSurface(s,camx){
   inkLine(ctx,x0-4,y+1,x1+4,y+1,(s.x*0.07)|0,1.2);
   ctx.lineWidth=1.3; ctx.globalAlpha=0.55;
   ctx.strokeStyle=C.ink;
-  const NATURAL = (s.type==='sand'||s.type==='wildsand'||s.type==='moss');
+  const NATURAL = (s.type==='sand'||s.type==='wildsand'||s.type==='moss'||s.type==='leaves');
   const step = s.type==='carpet'?46:(s.type==='steel'?74:(NATURAL?300:58));
   const st=Math.floor(x0/step)*step;
   for(let x=st;x<x1+step;x+=step){
@@ -2531,6 +2535,7 @@ const Sfx = (function(){
       if(!ready||muted) return;
       v=v===undefined?0.5:v;
       if(surf==='sand'||surf==='wildsand') nz(0.045,0.012+v*0.018,650,280,0.8);
+      else if(surf==='leaves') { nz(0.055,0.014+v*0.020,1700,520,0.75); tone(210+v*55,0.035,'triangle',0.006+v*0.008,150); }
       else if(surf==='shallow'||surf==='wetdeck') nz(0.06,0.018+v*0.02,1500,600,1.0);
       else if(surf==='moss'||surf==='barkfloor') nz(0.05,0.009+v*0.013,420,200,0.9);
       else if(surf==='carpet') nz(0.04,0.005+v*0.008,380,200,0.9);
@@ -2557,6 +2562,13 @@ const Sfx = (function(){
       g2.gain.linearRampToValueAtTime(0.045,t0+0.9);
       g2.gain.linearRampToValueAtTime(0.0001,t0+2.4);
       s.connect(f); f.connect(g2); g2.connect(master); s.start(t0); s.stop(t0+2.5); },
+    creak(){ tone(122,0.34,'sawtooth',0.026,82); tone(188,0.22,'triangle',0.018,126,0.08); },
+    bones(){ tone(880,0.06,'triangle',0.028,620); tone(610,0.08,'triangle',0.022,430,0.05); },
+    wave(n){
+      const notes=[523,587,659,784,880], k=clamp(n|0,0,4);
+      for(let i=0;i<=k;i++) tone(notes[i],0.16,'triangle',0.032,null,i*0.045);
+    },
+    ray(){ tone(196,0.85,'sine',0.032,246); tone(392,0.72,'triangle',0.024,523,0.12); },
     /* a woodpecker somewhere back in the timber */
     woodpecker(){ if(!ready||muted) return;
       const n2=6+Math.floor(Math.random()*3);
