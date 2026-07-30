@@ -200,6 +200,17 @@ function updateEntities(G,dt){
         G.banner('three good clam shells for the den',2.3);
         spawnP('star',k.x+4,k.y+4,7,{ry:-88,rx:74,life:0.8,r:3.4});
       }
+      else if(k.kind==='frogPostcard'){
+        DenSave.unlock('frog-rock-postcard'); Sfx.chime();
+        G.banner('a tiny Frog Rock postcard for the den',2.3);
+        spawnP('star',k.x+4,k.y+4,7,{ry:-84,rx:68,life:0.8,r:3.2,col:'#75a163'});
+      }
+      else if(k.kind==='ferryMms'){
+        G.snacks++; DenSave.unlock('ferry-mms'); Sfx.snack();
+        G.banner('M&M\u2019s from the ferry dispenser',2.3);
+        p.cheerT=1.0;
+        spawnP('star',k.x+4,k.y+4,7,{ry:-88,rx:72,life:0.8,r:3.2,col:'#e2b73e'});
+      }
       else if(k.kind==='bigHermitShell'){
         DenSave.advanceQuest(HERMIT_SHELL_QUEST,2); Sfx.chime();
         G.banner('a much roomier empty shell',2.3);
@@ -213,7 +224,13 @@ function updateEntities(G,dt){
         spawnP('heart',k.x+4,k.y-6,2,{ry:-70,rx:40,life:1.0,r:4});
       }
       else if(k.kind==='cone'){ G.cones++; Sfx.snack(); spawnP('crumb',k.x+4,k.y+4,4,{ry:-90,rx:60,life:0.5,r:3,col:'#8a6a44'}); }
-      else if(k.kind==='berry'){ G.berries++; Sfx.shiny(); spawnP('star',k.x+4,k.y+4,4,{ry:-80,rx:60,life:0.6,r:3}); }
+      else if(k.kind==='berry'){
+        G.berries++; Sfx.shiny(); spawnP('star',k.x+4,k.y+4,4,{ry:-80,rx:60,life:0.6,r:3});
+        if(DenSave.unlock('blackberry-leaf-print')){
+          G.banner('purple paws \u2014 and a blackberry leaf for the den',2.4);
+          spawnP('heart',p.x+p.w/2,p.y+6,2,{ry:-54,rx:30,life:0.9,r:3.4,col:'#73446f'});
+        }
+      }
       else { G.snacks++; Sfx.snack(); spawnP('crumb',k.x+4,k.y+4,3,{ry:-110,rx:70,life:0.5,r:3.6}); spawnP('heart',k.x+4,k.y-4,1,{ry:-60,rx:20,life:0.9,r:4}); }
     }
   }
@@ -227,9 +244,17 @@ function updateBeachEntity(G,e,dt,i){
   if(e.kind==='swing'){
     e.cool-=dt;
     const w=2.55;
-    if(e.rider) e.amp=Math.min(0.80,e.amp+dt*0.34);
-    else e.amp=Math.max(0.13,e.amp-dt*0.09);
     e.phase=(e.phase||0)+w*dt;
+    if(e.rider){
+      /* Pump in the direction the seat is already travelling to build a
+         bigger arc. Pressing against it gently brakes instead. */
+      const travel=sign(Math.cos(e.phase))||1;
+      const pump=e.pump||0;
+      if(pump===travel) e.amp+=dt*.58;
+      else if(pump) e.amp-=dt*.10;
+      else e.amp-=dt*.025;
+      e.amp=clamp(e.amp,.16,.92);
+    }else e.amp=Math.max(0.13,e.amp-dt*0.09);
     e.ang=Math.sin(e.phase)*e.amp;
     e.av =Math.cos(e.phase)*e.amp*w;
     const s=swingSeat(e);
@@ -240,7 +265,8 @@ function updateBeachEntity(G,e,dt,i){
       if(Math.abs((p.x+p.w/2)-s[0])<64 && (p.y+p.h)>s[1]-52 && (p.y+p.h)<s[1]+40){
         e.rider=p; p.riding=e; p.vy=0;
         if(e.amp<0.30) e.amp=0.30;
-        Sfx.bump(); G.say('hold on…',s[0],s[1]-58,1.2);
+        p.swingJumpLock=Input.jumpHeld; p.swingCharging=false; p.swingChargeT=0;
+        Sfx.bump(); G.say('pump with \u2190 \u2192 \u00b7 release HOP to fly',s[0],s[1]-62,2.0);
       }
     }
     if(e.rider && Math.random()<0.02) Sfx.creak&&Sfx.creak();

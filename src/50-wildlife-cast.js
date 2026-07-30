@@ -1171,6 +1171,14 @@ function drawPickups(G,camx){
       g.fillStyle='#514c46';
       g.beginPath(); g.moveTo(3,-10); g.quadraticCurveTo(9,-7,8,-3);
       g.quadraticCurveTo(4,-5,1,-2); g.closePath(); g.fill();
+    } else if(k.kind==='frogPostcard'){
+      g.rotate(-.08+Math.sin(G.time*1.2+k.ph)*.06);
+      g.save(); g.globalAlpha=.22; inkEllipse(g,0,2,18,14,3,'#86a876',null,0); g.restore();
+      g.scale(.43,.43); drawDenFrogPostcard(0,0);
+    } else if(k.kind==='ferryMms'){
+      g.rotate(.07+Math.sin(G.time*1.4+k.ph)*.06);
+      g.save(); g.globalAlpha=.22; inkEllipse(g,0,2,17,18,3,'#e0bb44',null,0); g.restore();
+      g.scale(.48,.48); drawDenMms(0,0);
     } else if(k.kind==='pumpkinKeepsake'){
       g.rotate(Math.sin(G.time*1.4+k.ph)*0.06);
       g.save(); g.globalAlpha=.24; inkEllipse(g,0,2,16,16,3,'#e7a14a',null,0); g.restore();

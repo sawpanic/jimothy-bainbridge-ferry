@@ -6,8 +6,11 @@
    ============================================================ */
 const DEN_STORY_ITEMS=[
   {id:'ferry-ticket',label:'The ferry ticket',note:'The accidental crossing that started everything.'},
+  {id:'ferry-mms',label:'Ferry-dispenser M&M\u2019s',note:'A bright packet saved from the passenger-cabin dispenser.'},
+  {id:'frog-rock-postcard',label:'The Frog Rock postcard',note:'A tiny postcard of the island\u2019s green, red-lipped landmark.'},
+  {id:'blackberry-leaf-print',label:'Pressed blackberry leaf',note:'Pressed flat after Jimothy left two unmistakably purple pawprints.'},
   {id:'nancy-bread-plate',label:'Bread and butter',note:'A thick piece of bread, a melting pat of butter, and a trail of crumbs.'},
-  {id:'portland-ticket',label:'Nancy\u2019s Trail Blazers ticket',note:'Courtside in 1998, kept safe for years before Jimothy found a wall for it.'},
+  {id:'portland-ticket',label:'The Trail Blazers ticket',note:'A courtside 1998 souvenir that reminds Jimothy of meeting Nancy.'},
   {id:'tractor-toy',label:'The tiny tractor',note:'A pocket-sized reminder of a very big ride.'},
   {id:'dreidel',label:'The tractor driver\u2019s dreidel',note:'A small wooden dreidel given to Jimothy before their ride through the forest.'},
   {id:'halloween-pumpkin',label:'The carved pumpkin',note:'The little cat-faced pumpkin from the beach-house table.'},
@@ -16,7 +19,7 @@ const DEN_STORY_ITEMS=[
   {id:'fay-clams',label:'The Fay clams',note:'Three heavy local clam shells: charcoal, sand, and tide-grey.'},
   {id:'hermit-old-shell',label:'The hermit crab\u2019s old shell',note:'Too small for its first owner, but just right for Jimothy\u2019s shelf.'},
   {id:'eagle-feather',label:'The eagle feather',note:'Found below the viewpoint, never taken from the nest.'},
-  {id:'seal-portrait',label:'The seal portrait',note:'An extremely dignified portrait of an extremely silly seal.'}
+  {id:'seal-portrait',label:'The seal portrait',note:'An extremely dignified portrait of an extremely sealy seal.'}
 ];
 const DEN_BACK={x:18,y:18,w:116,h:42};
 
@@ -88,6 +91,83 @@ function drawDenFerryTicket(x,y){
   g.fillText('SEATTLE',-39,-4); g.fillText('BAINBRIDGE',-39,7);
   g.font='7px Georgia'; g.fillText('ONE RACCOON',-39,16);
   g.textAlign='center'; g.font='bold 17px Georgia'; g.fillText('\u2192',35,7);
+  g.restore();
+}
+function drawDenFrogPostcard(x,y){
+  const g=ctx; g.save(); g.translate(x,y); g.rotate(-.045);
+  g.shadowColor='rgba(47,39,32,.20)'; g.shadowBlur=4; g.shadowOffsetY=3;
+  inkRect(g,-35,-24,70,48,17,'#e9e2cd',C.ink,1.5,.65,3);
+  g.shadowColor='transparent';
+  /* A miniature painted boulder, deliberately irregular rather than a frog
+     icon: green rock, huge eyes, red lips and the lolling tongue. */
+  g.fillStyle='#6f9a61'; g.strokeStyle=C.ink; g.lineWidth=1.1;
+  g.beginPath(); g.moveTo(-29,12); g.quadraticCurveTo(-30,-9,-18,-13);
+  g.quadraticCurveTo(-5,-19,5,-10); g.quadraticCurveTo(13,-1,10,13);
+  g.closePath(); g.fill(); g.stroke();
+  for(const ex of [-16,-7]){
+    g.fillStyle='#f1ead8'; g.beginPath(); g.arc(ex,-10,4,0,6.3); g.fill(); g.stroke();
+    g.fillStyle=C.ink; g.beginPath(); g.arc(ex+.4,-9.8,1.5,0,6.3); g.fill();
+  }
+  g.strokeStyle='#a84136'; g.lineWidth=4; g.lineCap='round';
+  g.beginPath(); g.moveTo(-21,1); g.quadraticCurveTo(-10,8,4,1); g.stroke();
+  g.lineWidth=3; g.beginPath(); g.moveTo(-8,5); g.quadraticCurveTo(-2,14,7,16); g.stroke();
+  g.fillStyle=C.ink; g.textAlign='center'; g.font='bold 7px Georgia';
+  g.fillText('FROG ROCK',22,-8);
+  g.font='italic 5px Georgia'; g.globalAlpha=.7;
+  g.fillText('Bainbridge',22,2); g.fillText('Island',22,9);
+  g.restore();
+}
+function drawDenBlackberryLeaf(x,y){
+  const g=ctx; g.save(); g.translate(x,y); g.rotate(.025);
+  g.shadowColor='rgba(47,39,32,.18)'; g.shadowBlur=4; g.shadowOffsetY=3;
+  inkRect(g,-31,-39,62,78,19,'#dfd5bd',C.ink,1.5,.65,3);
+  g.shadowColor='transparent';
+  inkRect(g,-26,-34,52,68,11,'#eee7d5','#857867',.8,.35,2);
+  /* The pressed cane and five toothed leaflets retain their real fan shape. */
+  g.strokeStyle='#6d5944'; g.lineWidth=1.1; g.lineCap='round';
+  g.beginPath(); g.moveTo(-9,29); g.quadraticCurveTo(-2,7,1,-24); g.stroke();
+  const leaves=[[-7,10,-.75,13,7],[8,8,.72,13,7],[-10,-5,-.88,14,8],
+                [10,-8,.82,14,8],[1,-20,-.08,15,8]];
+  for(let i=0;i<leaves.length;i++){
+    const [lx,ly,a,rx,ry]=leaves[i]; g.save(); g.translate(lx,ly); g.rotate(a);
+    g.fillStyle=i%2?'#677756':'#71805b'; g.globalAlpha=.82;
+    g.beginPath(); g.moveTo(0,ry); g.bezierCurveTo(-rx,-1,-rx*.55,-ry,0,-ry);
+    g.bezierCurveTo(rx*.55,-ry,rx,-1,0,ry); g.fill();
+    g.globalAlpha=.55; g.strokeStyle='#44533b'; g.lineWidth=.8; g.stroke();
+    g.beginPath(); g.moveTo(0,ry-2); g.lineTo(0,-ry+2); g.stroke(); g.restore();
+  }
+  const paw=(px,py,s,a)=>{
+    g.save(); g.translate(px,py); g.rotate(a); g.fillStyle='#74406f'; g.globalAlpha=.78;
+    g.beginPath(); g.ellipse(0,3*s,3.4*s,4.2*s,0,0,6.3); g.fill();
+    for(const q of [[-3,-2],[-1,-4],[1.5,-4.3],[3.5,-2.2]]){
+      g.beginPath(); g.ellipse(q[0]*s,q[1]*s,1.35*s,1.7*s,0,0,6.3); g.fill();
+    }
+    g.restore();
+  };
+  paw(-13,23,.82,-.22); paw(9,16,.72,.18);
+  g.restore();
+}
+function drawDenMms(x,y){
+  const g=ctx; g.save(); g.translate(x,y); g.rotate(.035);
+  g.shadowColor='rgba(47,39,32,.20)'; g.shadowBlur=4; g.shadowOffsetY=3;
+  g.fillStyle='#d6ae35'; g.strokeStyle=C.ink; g.lineWidth=1.5;
+  g.beginPath(); g.moveTo(-25,-31); g.lineTo(23,-30); g.lineTo(26,28);
+  g.lineTo(19,33); g.lineTo(-21,32); g.lineTo(-26,27); g.closePath(); g.fill(); g.stroke();
+  g.shadowColor='transparent';
+  g.strokeStyle='#8d762b'; g.lineWidth=.9; g.globalAlpha=.7;
+  for(const yy of [-27,28]) for(let xx=-19;xx<=17;xx+=7){
+    g.beginPath(); g.moveTo(xx,yy); g.lineTo(xx+3,yy+3); g.stroke();
+  }
+  const candies=[[-14,-12,'#b84735'],[13,-15,'#537aa0'],[-16,17,'#5f8a50'],
+                 [15,14,'#b46b32'],[2,23,'#8f4e38']];
+  for(const [cx,cy,col] of candies){
+    g.fillStyle=col; g.globalAlpha=1; g.beginPath(); g.arc(cx,cy,5,0,6.3); g.fill();
+    g.strokeStyle=C.ink; g.lineWidth=.7; g.stroke();
+    g.fillStyle='#eee4ce'; g.textAlign='center'; g.font='bold 5px Georgia'; g.fillText('m',cx,cy+2);
+  }
+  g.fillStyle='#5a392d'; g.strokeStyle='#eee4ce'; g.lineWidth=1.2; g.globalAlpha=1;
+  g.font='bold 15px Georgia'; g.textAlign='center'; g.strokeText('m&m',0,6); g.fillText('m&m',0,6);
+  g.font='bold 5px Georgia'; g.fillStyle=C.ink; g.fillText('FERRY SNACK',0,-21);
   g.restore();
 }
 function drawDenBreadPlate(x,y){
@@ -295,8 +375,12 @@ function drawDen(G){
   if(denHas('seal-portrait')){
     const x=W*.49,y=sceneTop+163; drawDenSealPortrait(x,y); denTag('seal-portrait',x-48,y-40,96,80);
   }
+  if(denHas('blackberry-leaf-print')){
+    const x=W*.58,y=sceneTop+164;
+    drawDenBlackberryLeaf(x,y); denTag('blackberry-leaf-print',x-36,y-44,72,88);
+  }
   if(denHas('straw-hat-ribbon')){
-    const x=W*.63,y=sceneTop+119;
+    const x=W*.67,y=sceneTop+119;
     ctx.strokeStyle='#b78b52'; ctx.lineWidth=2; inkLine(ctx,x,y,x,y+18,1,.3);
     ctx.fillStyle='#61778f'; ctx.strokeStyle=C.ink; ctx.lineWidth=1.2;
     ctx.beginPath(); ctx.moveTo(x-2,y+20); ctx.bezierCurveTo(x-20,y+9,x-28,y+29,x-7,y+31);
@@ -354,6 +438,14 @@ function drawDen(G){
       ctx.beginPath(); ctx.moveTo(-4,3); ctx.quadraticCurveTo(0,-5,4,3); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
     }
     denTag('fay-shells',x-38,y-29,76,40);
+  }
+  if(denHas('frog-rock-postcard')){
+    const x=W*.26,y=lowerShelfY-28;
+    drawDenFrogPostcard(x,y); denTag('frog-rock-postcard',x-40,y-30,80,60);
+  }
+  if(denHas('ferry-mms')){
+    const x=W*.66,y=lowerShelfY-34;
+    drawDenMms(x,y); denTag('ferry-mms',x-31,y-38,62,74);
   }
   const caps=denCount('bottleCap');
   if(caps){

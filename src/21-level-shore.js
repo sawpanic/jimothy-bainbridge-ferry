@@ -80,6 +80,7 @@ function buildShore(){
   S(-806,FLOOR-94,250,94,'invis');                     // step 3 — the lower boulder
   S(-556,FLOOR-128,68,20,'invis');                     // step 4 — the lolling red tongue
   PICK(-524,FLOOR-172,'silverDollar');                 // 1 — over the tongue
+  PICK(-690,FLOOR-126,'frogPostcard');                 // a tiny painted-rock postcard
   PICK(-620,FLOOR-138,'shell');
   /* a gentle way down on the far side */
   S(-448,FLOOR-64,96,30,'driftlog');
@@ -166,7 +167,7 @@ function buildShore(){
   P('driftpile',2300,FLOOR-32,110,32);
   BRAMBLE(2100,FLOOR,160,90,2);
   ENT({kind:'swing',x:2470,y:232,L:128,ang:-0.14,av:0,t:0,rider:null,cool:0,pump:0,amp:0.16});
-  SIGN(2180,FLOOR-186,'hop on — then jump at\nthe far end of the swing');
+  SIGN(2180,FLOOR-186,'pump with \u2190 \u2192\nhold + release HOP to launch');
   PICK(2400,FLOOR-150,'shell');
   PICK(2470,FLOOR-26,'silverDollar');                  // 3 — in the sand under the swing
 
@@ -213,11 +214,10 @@ function buildShore(){
     const w=LV.entities.find(e=>e.id==='beach_lady');
     if(w){ w.state='wave'; w.t2=0; }
     G.story=2;
-    G.say('Silly seal!',3778,96,2.0);
-    if(DenSave.unlock('portland-ticket')){
-      G.banner('Nancy gives Jimothy her old Trail Blazers ticket',3.0);
-      spawnP('star',3828,122,6,{ry:-72,rx:54,life:1.0,r:3.2,col:'#9c5b8f'});
-    }
+    G.say('Sealy seal!',3778,96,2.0);
+    /* The ticket is a memory that appears in the den after meeting Nancy.
+       She does not hand Jimothy a valuable old ticket on the beach. */
+    DenSave.unlock('portland-ticket');
     G.camFocusX=4050; G.camFocusOn=true; G.camFocusT=4.4;
     G.camLook=-122; G.camLookT=1.8;   /* lift so her head clears the HUD */
     G.p.lockT=2.9; G.p.state='idle'; G.p.vx=0;      // he stops and watches

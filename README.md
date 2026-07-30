@@ -14,10 +14,14 @@ compact HOP button stays under the other thumb and shows the current charge.
 The opening screen also links to **Jimothy's Den**. It is not a third chapter:
 earned silver dollars, sea glass, bottle caps, and story keepsakes decorate it
 automatically after their real in-game pickup or story event. Current story
-keepsakes include bread and butter, Nancy's 1998 Trail Blazers ticket, a
+keepsakes include bread and butter, a 1998 Trail Blazers ticket memory from meeting Nancy, a
 cat-faced Halloween pumpkin, Fay clam shells, the tractor driver's dreidel,
 the rowboat ribbon, an eagle feather, the seal portrait, and the little shell
-left behind after Jimothy helps a hermit crab find a roomier home.
+left behind after Jimothy helps a hermit crab find a roomier home. A ferry
+dispenser packet of M&M's, a tiny Frog Rock postcard, and a pressed blackberry
+leaf with purple pawprints also appear only after their matching pickup or
+encounter. Nancy does not hand over her old ticket; it becomes a den memory
+after Jimothy meets her.
 
 ## Repo layout
 
@@ -58,6 +62,7 @@ Requires Playwright (`npm i playwright` once, anywhere on NODE_PATH).
 ```
 node tools/beats.js       # renders 20 story beats + scripted run; fails on any uncaught exception
 node tools/touchtest.js   # verifies a held direction survives a HOP tap (multi-touch)
+node tools/movementtest.js # verifies swing pumping/launches and bar kips/drops
 node tools/phone.js       # phone-viewport screenshots
 node tools/dentest.js     # verifies earned-only, replay-safe Den persistence and layouts
 ```
@@ -75,4 +80,6 @@ a reload, the swap cannot reward twice, and the old shell appears in the Den.
   paper texture). Hero linework boils at ~7 Hz; backgrounds never boil.
 - Character scale: humans read larger than raccoons via a draw-only `big`
   multiplier (feet-anchored). Hitboxes are never scaled.
+- Hanging and swinging use the same simple inputs on desktop and touch:
+  left/right shimmy or pump, hold and release HOP to launch, and down drops.
 - Engineering decisions and their rationale live in `DECISIONS.md`.

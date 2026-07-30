@@ -2783,7 +2783,10 @@ function syncTouchUI(){
   const gameplay=(typeof G!=='undefined'&&G.state==='playing');
   pad.classList.toggle('gameplay',gameplay);
   const p=(typeof G!=='undefined'&&G.p)?G.p:null;
-  const charge=gameplay&&p&&p.charging?clamp(p.chargeT/CHARGE_MAX,0,1):0;
+  const charge=gameplay&&p
+    ?(p.swingCharging?clamp(p.swingChargeT/CHARGE_MAX,0,1)
+      :(p.charging?clamp(p.chargeT/CHARGE_MAX,0,1):0))
+    :0;
   const angle=Math.round(charge*360);
   if(angle===lastChargeAngle) return;
   lastChargeAngle=angle;
@@ -3127,6 +3130,9 @@ function buildFerry(){
   P('pot',6820,FLOOR-88,42,30);
   SNACK(6900,FLOOR-92); SNACK(6940,FLOOR-92); SHINY(6980,FLOOR-96);
   S(7040,FLOOR-104,62,104,'vending');
+  /* A bright little packet from the ferry dispenser. It is a real pickup,
+     so the den never displays it before Jimothy actually finds it. */
+  SNACK(7082,FLOOR-126,'ferryMms');
   SNACK(7130,FLOOR-30);
   ENT({kind:'dog',x:7240,y:FLOOR-40,w:44,h:40,home:7240,r:80,t:0,dir:-1,bark:0});
   ENT({kind:'passenger',x:7300,y:FLOOR-54,w:30,h:54,x0:7200,x1:7420,dir:1,sp:30,t:0,hat:1,big:1.35});
@@ -3203,6 +3209,7 @@ function buildFerry(){
 
   return L;
 }
+
 /* ============================================================
    CHAPTER TWO — the beach house, Point Monroe sandspit
    The house is in view down the spit from the first frame; the
@@ -3285,6 +3292,7 @@ function buildShore(){
   S(-806,FLOOR-94,250,94,'invis');                     // step 3 — the lower boulder
   S(-556,FLOOR-128,68,20,'invis');                     // step 4 — the lolling red tongue
   PICK(-524,FLOOR-172,'silverDollar');                 // 1 — over the tongue
+  PICK(-690,FLOOR-126,'frogPostcard');                 // a tiny painted-rock postcard
   PICK(-620,FLOOR-138,'shell');
   /* a gentle way down on the far side */
   S(-448,FLOOR-64,96,30,'driftlog');
@@ -3371,7 +3379,7 @@ function buildShore(){
   P('driftpile',2300,FLOOR-32,110,32);
   BRAMBLE(2100,FLOOR,160,90,2);
   ENT({kind:'swing',x:2470,y:232,L:128,ang:-0.14,av:0,t:0,rider:null,cool:0,pump:0,amp:0.16});
-  SIGN(2180,FLOOR-186,'hop on — then jump at\nthe far end of the swing');
+  SIGN(2180,FLOOR-186,'pump with \u2190 \u2192\nhold + release HOP to launch');
   PICK(2400,FLOOR-150,'shell');
   PICK(2470,FLOOR-26,'silverDollar');                  // 3 — in the sand under the swing
 
@@ -3418,11 +3426,10 @@ function buildShore(){
     const w=LV.entities.find(e=>e.id==='beach_lady');
     if(w){ w.state='wave'; w.t2=0; }
     G.story=2;
-    G.say('Silly seal!',3778,96,2.0);
-    if(DenSave.unlock('portland-ticket')){
-      G.banner('Nancy gives Jimothy her old Trail Blazers ticket',3.0);
-      spawnP('star',3828,122,6,{ry:-72,rx:54,life:1.0,r:3.2,col:'#9c5b8f'});
-    }
+    G.say('Sealy seal!',3778,96,2.0);
+    /* The ticket is a memory that appears in the den after meeting Nancy.
+       She does not hand Jimothy a valuable old ticket on the beach. */
+    DenSave.unlock('portland-ticket');
     G.camFocusX=4050; G.camFocusOn=true; G.camFocusT=4.4;
     G.camLook=-122; G.camLookT=1.8;   /* lift so her head clears the HUD */
     G.p.lockT=2.9; G.p.state='idle'; G.p.vx=0;      // he stops and watches
@@ -3956,6 +3963,8 @@ function makePlayer(x,y){
     hurtT:0, invuln:0, hidden:false, bar:null, barCool:0, dropT:0, kipLock:false,
     squash:1, stretch:1, gait:0, blink:0, blinkT:rnd(1,3), tail:[], ear:0, prevBottom:y+STAND_H,
     respawn:{x:x,y:y}, hasBag:false, hasBread:false, riding:null, sniffT:0, lockT:0, slideT:0, landT:0, wet:0, cheerT:0, eatT:0, dead:false,
+    swingJumpLock:false, swingCharging:false, swingChargeT:0,
+    hangSway:0, hangPhase:0,
     /* M2: idle ladder + secondary motion + stride events */
     idleT:0, idlePose:null, idlePoseT:0, idleSeq:0,
     vxSm:0, flickT:0, prevFacing:1, prevFrontPh:0, prevBackPh:0 };
@@ -4095,18 +4104,31 @@ function updatePlayer(G,dt){
     const sw=p.riding;
     const sp=swingSeat(sw);
     p.x=sp[0]-p.w/2; p.y=sp[1]-p.h+2; p.vx=0; p.vy=0;
-    p.state='idle'; p.facing=1;
-    if(dir) sw.pump=dir;
-    if(I.jumpPressed||I.jumpHeld){
-      const v=sw.av*sw.L;                       // tangential speed
-      const fwd = (sw.av>0);
-      p.vx = fwd ? Math.max(430, v*1.30+150) : Math.max(120, Math.abs(v)*0.5);
-      p.vy = -(560+Math.min(220,Math.abs(v)*0.42));
+    p.state='swing'; sw.pump=dir;
+    const tangentX=Math.cos(sw.ang)*sw.av*sw.L;
+    const tangentY=-Math.sin(sw.ang)*sw.av*sw.L;
+    if(Math.abs(tangentX)>12) p.facing=sign(tangentX);
+    /* Landing with HOP still held must not fling Jimothy straight back off.
+       Release once, then hold to gather himself and release again to launch. */
+    if(!I.jumpHeld) p.swingJumpLock=false;
+    if(I.jumpHeld&&!p.swingJumpLock){
+      p.swingCharging=true;
+      p.swingChargeT=Math.min(CHARGE_MAX,p.swingChargeT+dt);
+    }else if(p.swingCharging&&!I.jumpHeld){
+      const c=clamp(p.swingChargeT/CHARGE_MAX,0,1);
+      const launchDir=sign(tangentX)||dir||p.facing||1;
+      p.vx=tangentX*1.18+launchDir*(105+105*c);
+      p.vy=Math.min(-360,tangentY*.78-(410+235*c));
       p.riding=null; sw.rider=null; sw.cool=0.5;
-      p.state='air'; p.onGround=false; p.buffer=0; p.charging=false;
-      Sfx.hop(0.8); spawnP('dust',p.x+p.w/2,p.y+p.h,6,{ry:26,rx:60,life:0.4,r:3});
+      sw.pump=0; p.state='air'; p.onGround=false; p.buffer=0;
+      p.swingCharging=false; p.swingChargeT=0; p.swingJumpLock=false;
+      Sfx.hop(Math.max(.25,c)); spawnP('dust',p.x+p.w/2,p.y+p.h,7,{ry:28,rx:72,life:0.45,r:3});
     }
-    if(I.down){ p.riding=null; sw.rider=null; sw.cool=0.5; p.vy=40; }
+    if(I.down){
+      p.riding=null; sw.rider=null; sw.cool=0.5; sw.pump=0;
+      p.vx=tangentX*.45; p.vy=70; p.state='air';
+      p.swingCharging=false; p.swingChargeT=0; p.swingJumpLock=false;
+    }
     return;
   }
 
@@ -4130,19 +4152,29 @@ function updatePlayer(G,dt){
   /* ---- HANGING ---- */
   if(p.state==='hang'){
     const b=p.bar;
-    p.vy=0; p.y=b.y-4; setH(p,STAND_H);
-    p.vx = lerp(p.vx, dir*128, 0.22);
+    /* Physics body sits below the bar; with the renderer's paws at -63 local
+       pixels this puts both hands directly on the pipe instead of making
+       Jimothy appear to perch on top of it. */
+    p.vy=0; p.y=b.y+28; setH(p,STAND_H);
+    p.hangPhase=(p.hangPhase||0)+dt*(4.2+Math.abs(dir)*2.2);
+    p.hangSway=lerp(p.hangSway||0,dir,Math.min(1,dt*8));
+    p.vx = lerp(p.vx, dir*142, 0.22);
     if(dir) p.facing=dir;
     moveX(p,p.vx*dt);
     // stay on the bar
     if(p.x+p.w<b.x-6||p.x>b.x+b.w+6){ p.state='air'; p.bar=null; p.barCool=0.2; }
-    if(I.down){ p.state='air'; p.bar=null; p.barCool=0.28; p.vy=60; Sfx.slide(); }
+    if(I.down){
+      p.state='air'; p.bar=null; p.barCool=0.28; p.vy=60;
+      p.charging=false; p.chargeT=0; Sfx.slide();
+    }
     // charge a kip and launch (must let go of HOP first, or you'd fling straight back off)
     if(!I.jumpHeld) p.kipLock=false;
     if(I.jumpHeld && !p.kipLock){ p.charging=true; p.chargeT=Math.min(CHARGE_MAX,p.chargeT+dt); }
     else if(p.charging && !I.jumpHeld){
       const c=clamp(p.chargeT/CHARGE_MAX,0,1);
-      p.vy = -(400+300*c); p.vx += dir*(150+90*c);
+      const launchDir=dir||sign(p.hangSway)||p.facing||1;
+      p.vy = -(405+305*c);
+      p.vx = launchDir*(175+135*c)+p.hangSway*55;
       p.state='air'; p.bar=null; p.barCool=0.3; p.charging=false; p.chargeT=0;
       Sfx.hop(c); spawnP('dust',p.x+p.w/2,p.y+p.h,5,{ry:30,rx:50,life:0.4,r:3});
     }
@@ -4283,7 +4315,8 @@ function updatePlayer(G,dt){
   /* ---- BAR GRAB ---- */
   if(!p.onGround && !I.down && p.state!=='hang'){
     const b=grabBar(p);
-    if(b){ p.bar=b; p.state='hang'; p.vy=0; p.vx*=0.4; p.chargeT=0; p.charging=false; p.kipLock=I.jumpHeld;
+    if(b){ p.bar=b; p.state='hang'; p.vy=0; p.hangSway=clamp(p.vx/128,-1,1); p.vx*=0.4;
+      p.hangPhase=0; p.chargeT=0; p.charging=false; p.kipLock=I.jumpHeld;
       Sfx.bump(); spawnP('dust',p.x+p.w/2,p.y,3,{ry:20,rx:26,life:0.3,r:2.4}); }
   }
 
@@ -4329,17 +4362,21 @@ function checkDrown(G,p){
 }
 function respawn(G){
   const p=G.p;
+  if(p.riding){ p.riding.rider=null; p.riding.pump=0; p.riding=null; }
   p.x=p.respawn.x; p.y=p.respawn.y-STAND_H-2; setH(p,STAND_H);
   p.vx=0;p.vy=0;p.state='idle';p.dead=false;p.invuln=1.2;p.hurtT=0;p.bar=null;
+  p.charging=false;p.chargeT=0;p.swingCharging=false;p.swingChargeT=0;p.swingJumpLock=false;
   G.oops++;
 }
 function fluster(G,fromX,msg){
   const p=G.p;
   if(p.invuln>0||p.hurtT>0||p.state==='win') return;
+  if(p.riding){ p.riding.rider=null; p.riding.pump=0; p.riding=null; }
   p.state='hurt'; p.hurtT=0.5; p.invuln=1.5;
   if(canStand(p)) setH(p,STAND_H);
   p.vy=-330; p.vx = (p.x+p.w/2 < fromX ? -1:1)*190;
   p.bar=null; p.charging=false; p.chargeT=0;
+  p.swingCharging=false; p.swingChargeT=0; p.swingJumpLock=false;
   Sfx.fluster(); G.shake=7;
   spawnP('star',p.x+p.w/2,p.y+4,7,{ry:-140,rx:120,life:0.7,r:4});
   if(G.snacks>0 && Math.random()<0.8){
@@ -4347,6 +4384,7 @@ function fluster(G,fromX,msg){
   }
   if(msg) G.say(msg,p.x,p.y-46,1.2);
 }
+
 /* ============================================================
    WORLD MEMORY + AIR — everything Jimothy touches remembers him
    for a while, and the weather has moods of its own.
@@ -4717,6 +4755,17 @@ function updateEntities(G,dt){
         G.banner('three good clam shells for the den',2.3);
         spawnP('star',k.x+4,k.y+4,7,{ry:-88,rx:74,life:0.8,r:3.4});
       }
+      else if(k.kind==='frogPostcard'){
+        DenSave.unlock('frog-rock-postcard'); Sfx.chime();
+        G.banner('a tiny Frog Rock postcard for the den',2.3);
+        spawnP('star',k.x+4,k.y+4,7,{ry:-84,rx:68,life:0.8,r:3.2,col:'#75a163'});
+      }
+      else if(k.kind==='ferryMms'){
+        G.snacks++; DenSave.unlock('ferry-mms'); Sfx.snack();
+        G.banner('M&M\u2019s from the ferry dispenser',2.3);
+        p.cheerT=1.0;
+        spawnP('star',k.x+4,k.y+4,7,{ry:-88,rx:72,life:0.8,r:3.2,col:'#e2b73e'});
+      }
       else if(k.kind==='bigHermitShell'){
         DenSave.advanceQuest(HERMIT_SHELL_QUEST,2); Sfx.chime();
         G.banner('a much roomier empty shell',2.3);
@@ -4730,7 +4779,13 @@ function updateEntities(G,dt){
         spawnP('heart',k.x+4,k.y-6,2,{ry:-70,rx:40,life:1.0,r:4});
       }
       else if(k.kind==='cone'){ G.cones++; Sfx.snack(); spawnP('crumb',k.x+4,k.y+4,4,{ry:-90,rx:60,life:0.5,r:3,col:'#8a6a44'}); }
-      else if(k.kind==='berry'){ G.berries++; Sfx.shiny(); spawnP('star',k.x+4,k.y+4,4,{ry:-80,rx:60,life:0.6,r:3}); }
+      else if(k.kind==='berry'){
+        G.berries++; Sfx.shiny(); spawnP('star',k.x+4,k.y+4,4,{ry:-80,rx:60,life:0.6,r:3});
+        if(DenSave.unlock('blackberry-leaf-print')){
+          G.banner('purple paws \u2014 and a blackberry leaf for the den',2.4);
+          spawnP('heart',p.x+p.w/2,p.y+6,2,{ry:-54,rx:30,life:0.9,r:3.4,col:'#73446f'});
+        }
+      }
       else { G.snacks++; Sfx.snack(); spawnP('crumb',k.x+4,k.y+4,3,{ry:-110,rx:70,life:0.5,r:3.6}); spawnP('heart',k.x+4,k.y-4,1,{ry:-60,rx:20,life:0.9,r:4}); }
     }
   }
@@ -4744,9 +4799,17 @@ function updateBeachEntity(G,e,dt,i){
   if(e.kind==='swing'){
     e.cool-=dt;
     const w=2.55;
-    if(e.rider) e.amp=Math.min(0.80,e.amp+dt*0.34);
-    else e.amp=Math.max(0.13,e.amp-dt*0.09);
     e.phase=(e.phase||0)+w*dt;
+    if(e.rider){
+      /* Pump in the direction the seat is already travelling to build a
+         bigger arc. Pressing against it gently brakes instead. */
+      const travel=sign(Math.cos(e.phase))||1;
+      const pump=e.pump||0;
+      if(pump===travel) e.amp+=dt*.58;
+      else if(pump) e.amp-=dt*.10;
+      else e.amp-=dt*.025;
+      e.amp=clamp(e.amp,.16,.92);
+    }else e.amp=Math.max(0.13,e.amp-dt*0.09);
     e.ang=Math.sin(e.phase)*e.amp;
     e.av =Math.cos(e.phase)*e.amp*w;
     const s=swingSeat(e);
@@ -4757,7 +4820,8 @@ function updateBeachEntity(G,e,dt,i){
       if(Math.abs((p.x+p.w/2)-s[0])<64 && (p.y+p.h)>s[1]-52 && (p.y+p.h)<s[1]+40){
         e.rider=p; p.riding=e; p.vy=0;
         if(e.amp<0.30) e.amp=0.30;
-        Sfx.bump(); G.say('hold on…',s[0],s[1]-58,1.2);
+        p.swingJumpLock=Input.jumpHeld; p.swingCharging=false; p.swingChargeT=0;
+        Sfx.bump(); G.say('pump with \u2190 \u2192 \u00b7 release HOP to fly',s[0],s[1]-62,2.0);
       }
     }
     if(e.rider && Math.random()<0.02) Sfx.creak&&Sfx.creak();
@@ -7074,6 +7138,14 @@ function drawPickups(G,camx){
       g.fillStyle='#514c46';
       g.beginPath(); g.moveTo(3,-10); g.quadraticCurveTo(9,-7,8,-3);
       g.quadraticCurveTo(4,-5,1,-2); g.closePath(); g.fill();
+    } else if(k.kind==='frogPostcard'){
+      g.rotate(-.08+Math.sin(G.time*1.2+k.ph)*.06);
+      g.save(); g.globalAlpha=.22; inkEllipse(g,0,2,18,14,3,'#86a876',null,0); g.restore();
+      g.scale(.43,.43); drawDenFrogPostcard(0,0);
+    } else if(k.kind==='ferryMms'){
+      g.rotate(.07+Math.sin(G.time*1.4+k.ph)*.06);
+      g.save(); g.globalAlpha=.22; inkEllipse(g,0,2,17,18,3,'#e0bb44',null,0); g.restore();
+      g.scale(.48,.48); drawDenMms(0,0);
     } else if(k.kind==='pumpkinKeepsake'){
       g.rotate(Math.sin(G.time*1.4+k.ph)*0.06);
       g.save(); g.globalAlpha=.24; inkEllipse(g,0,2,16,16,3,'#e7a14a',null,0); g.restore();
@@ -8528,7 +8600,8 @@ function drawTitle(G){
 
   ctx.save(); ctx.textAlign='left'; ctx.globalAlpha=0.8;
   ctx.fillStyle=C.ink; ctx.font='14px "Iowan Old Style",Gelasio,Georgia,serif';
-  const help=['← →   scurry','SPACE   hold to charge the Jimothy Hop','↓   loaf  ·  run + ↓   belly slide','jump into pipes & ropes to hang'];
+  const help=['\u2190 \u2192   scurry','SPACE   hold to charge the Jimothy Hop','\u2193   loaf  \u00b7  run + \u2193   belly slide',
+              'hang/swing: \u2190 \u2192 move or pump \u00b7 release HOP to launch'];
   help.forEach((l,i)=>ctx.fillText(l,26,H-118+i*20));
   ctx.restore();
 }
@@ -8586,8 +8659,11 @@ function drawWin(G){
    ============================================================ */
 const DEN_STORY_ITEMS=[
   {id:'ferry-ticket',label:'The ferry ticket',note:'The accidental crossing that started everything.'},
+  {id:'ferry-mms',label:'Ferry-dispenser M&M\u2019s',note:'A bright packet saved from the passenger-cabin dispenser.'},
+  {id:'frog-rock-postcard',label:'The Frog Rock postcard',note:'A tiny postcard of the island\u2019s green, red-lipped landmark.'},
+  {id:'blackberry-leaf-print',label:'Pressed blackberry leaf',note:'Pressed flat after Jimothy left two unmistakably purple pawprints.'},
   {id:'nancy-bread-plate',label:'Bread and butter',note:'A thick piece of bread, a melting pat of butter, and a trail of crumbs.'},
-  {id:'portland-ticket',label:'Nancy\u2019s Trail Blazers ticket',note:'Courtside in 1998, kept safe for years before Jimothy found a wall for it.'},
+  {id:'portland-ticket',label:'The Trail Blazers ticket',note:'A courtside 1998 souvenir that reminds Jimothy of meeting Nancy.'},
   {id:'tractor-toy',label:'The tiny tractor',note:'A pocket-sized reminder of a very big ride.'},
   {id:'dreidel',label:'The tractor driver\u2019s dreidel',note:'A small wooden dreidel given to Jimothy before their ride through the forest.'},
   {id:'halloween-pumpkin',label:'The carved pumpkin',note:'The little cat-faced pumpkin from the beach-house table.'},
@@ -8596,7 +8672,7 @@ const DEN_STORY_ITEMS=[
   {id:'fay-clams',label:'The Fay clams',note:'Three heavy local clam shells: charcoal, sand, and tide-grey.'},
   {id:'hermit-old-shell',label:'The hermit crab\u2019s old shell',note:'Too small for its first owner, but just right for Jimothy\u2019s shelf.'},
   {id:'eagle-feather',label:'The eagle feather',note:'Found below the viewpoint, never taken from the nest.'},
-  {id:'seal-portrait',label:'The seal portrait',note:'An extremely dignified portrait of an extremely silly seal.'}
+  {id:'seal-portrait',label:'The seal portrait',note:'An extremely dignified portrait of an extremely sealy seal.'}
 ];
 const DEN_BACK={x:18,y:18,w:116,h:42};
 
@@ -8668,6 +8744,83 @@ function drawDenFerryTicket(x,y){
   g.fillText('SEATTLE',-39,-4); g.fillText('BAINBRIDGE',-39,7);
   g.font='7px Georgia'; g.fillText('ONE RACCOON',-39,16);
   g.textAlign='center'; g.font='bold 17px Georgia'; g.fillText('\u2192',35,7);
+  g.restore();
+}
+function drawDenFrogPostcard(x,y){
+  const g=ctx; g.save(); g.translate(x,y); g.rotate(-.045);
+  g.shadowColor='rgba(47,39,32,.20)'; g.shadowBlur=4; g.shadowOffsetY=3;
+  inkRect(g,-35,-24,70,48,17,'#e9e2cd',C.ink,1.5,.65,3);
+  g.shadowColor='transparent';
+  /* A miniature painted boulder, deliberately irregular rather than a frog
+     icon: green rock, huge eyes, red lips and the lolling tongue. */
+  g.fillStyle='#6f9a61'; g.strokeStyle=C.ink; g.lineWidth=1.1;
+  g.beginPath(); g.moveTo(-29,12); g.quadraticCurveTo(-30,-9,-18,-13);
+  g.quadraticCurveTo(-5,-19,5,-10); g.quadraticCurveTo(13,-1,10,13);
+  g.closePath(); g.fill(); g.stroke();
+  for(const ex of [-16,-7]){
+    g.fillStyle='#f1ead8'; g.beginPath(); g.arc(ex,-10,4,0,6.3); g.fill(); g.stroke();
+    g.fillStyle=C.ink; g.beginPath(); g.arc(ex+.4,-9.8,1.5,0,6.3); g.fill();
+  }
+  g.strokeStyle='#a84136'; g.lineWidth=4; g.lineCap='round';
+  g.beginPath(); g.moveTo(-21,1); g.quadraticCurveTo(-10,8,4,1); g.stroke();
+  g.lineWidth=3; g.beginPath(); g.moveTo(-8,5); g.quadraticCurveTo(-2,14,7,16); g.stroke();
+  g.fillStyle=C.ink; g.textAlign='center'; g.font='bold 7px Georgia';
+  g.fillText('FROG ROCK',22,-8);
+  g.font='italic 5px Georgia'; g.globalAlpha=.7;
+  g.fillText('Bainbridge',22,2); g.fillText('Island',22,9);
+  g.restore();
+}
+function drawDenBlackberryLeaf(x,y){
+  const g=ctx; g.save(); g.translate(x,y); g.rotate(.025);
+  g.shadowColor='rgba(47,39,32,.18)'; g.shadowBlur=4; g.shadowOffsetY=3;
+  inkRect(g,-31,-39,62,78,19,'#dfd5bd',C.ink,1.5,.65,3);
+  g.shadowColor='transparent';
+  inkRect(g,-26,-34,52,68,11,'#eee7d5','#857867',.8,.35,2);
+  /* The pressed cane and five toothed leaflets retain their real fan shape. */
+  g.strokeStyle='#6d5944'; g.lineWidth=1.1; g.lineCap='round';
+  g.beginPath(); g.moveTo(-9,29); g.quadraticCurveTo(-2,7,1,-24); g.stroke();
+  const leaves=[[-7,10,-.75,13,7],[8,8,.72,13,7],[-10,-5,-.88,14,8],
+                [10,-8,.82,14,8],[1,-20,-.08,15,8]];
+  for(let i=0;i<leaves.length;i++){
+    const [lx,ly,a,rx,ry]=leaves[i]; g.save(); g.translate(lx,ly); g.rotate(a);
+    g.fillStyle=i%2?'#677756':'#71805b'; g.globalAlpha=.82;
+    g.beginPath(); g.moveTo(0,ry); g.bezierCurveTo(-rx,-1,-rx*.55,-ry,0,-ry);
+    g.bezierCurveTo(rx*.55,-ry,rx,-1,0,ry); g.fill();
+    g.globalAlpha=.55; g.strokeStyle='#44533b'; g.lineWidth=.8; g.stroke();
+    g.beginPath(); g.moveTo(0,ry-2); g.lineTo(0,-ry+2); g.stroke(); g.restore();
+  }
+  const paw=(px,py,s,a)=>{
+    g.save(); g.translate(px,py); g.rotate(a); g.fillStyle='#74406f'; g.globalAlpha=.78;
+    g.beginPath(); g.ellipse(0,3*s,3.4*s,4.2*s,0,0,6.3); g.fill();
+    for(const q of [[-3,-2],[-1,-4],[1.5,-4.3],[3.5,-2.2]]){
+      g.beginPath(); g.ellipse(q[0]*s,q[1]*s,1.35*s,1.7*s,0,0,6.3); g.fill();
+    }
+    g.restore();
+  };
+  paw(-13,23,.82,-.22); paw(9,16,.72,.18);
+  g.restore();
+}
+function drawDenMms(x,y){
+  const g=ctx; g.save(); g.translate(x,y); g.rotate(.035);
+  g.shadowColor='rgba(47,39,32,.20)'; g.shadowBlur=4; g.shadowOffsetY=3;
+  g.fillStyle='#d6ae35'; g.strokeStyle=C.ink; g.lineWidth=1.5;
+  g.beginPath(); g.moveTo(-25,-31); g.lineTo(23,-30); g.lineTo(26,28);
+  g.lineTo(19,33); g.lineTo(-21,32); g.lineTo(-26,27); g.closePath(); g.fill(); g.stroke();
+  g.shadowColor='transparent';
+  g.strokeStyle='#8d762b'; g.lineWidth=.9; g.globalAlpha=.7;
+  for(const yy of [-27,28]) for(let xx=-19;xx<=17;xx+=7){
+    g.beginPath(); g.moveTo(xx,yy); g.lineTo(xx+3,yy+3); g.stroke();
+  }
+  const candies=[[-14,-12,'#b84735'],[13,-15,'#537aa0'],[-16,17,'#5f8a50'],
+                 [15,14,'#b46b32'],[2,23,'#8f4e38']];
+  for(const [cx,cy,col] of candies){
+    g.fillStyle=col; g.globalAlpha=1; g.beginPath(); g.arc(cx,cy,5,0,6.3); g.fill();
+    g.strokeStyle=C.ink; g.lineWidth=.7; g.stroke();
+    g.fillStyle='#eee4ce'; g.textAlign='center'; g.font='bold 5px Georgia'; g.fillText('m',cx,cy+2);
+  }
+  g.fillStyle='#5a392d'; g.strokeStyle='#eee4ce'; g.lineWidth=1.2; g.globalAlpha=1;
+  g.font='bold 15px Georgia'; g.textAlign='center'; g.strokeText('m&m',0,6); g.fillText('m&m',0,6);
+  g.font='bold 5px Georgia'; g.fillStyle=C.ink; g.fillText('FERRY SNACK',0,-21);
   g.restore();
 }
 function drawDenBreadPlate(x,y){
@@ -8875,8 +9028,12 @@ function drawDen(G){
   if(denHas('seal-portrait')){
     const x=W*.49,y=sceneTop+163; drawDenSealPortrait(x,y); denTag('seal-portrait',x-48,y-40,96,80);
   }
+  if(denHas('blackberry-leaf-print')){
+    const x=W*.58,y=sceneTop+164;
+    drawDenBlackberryLeaf(x,y); denTag('blackberry-leaf-print',x-36,y-44,72,88);
+  }
   if(denHas('straw-hat-ribbon')){
-    const x=W*.63,y=sceneTop+119;
+    const x=W*.67,y=sceneTop+119;
     ctx.strokeStyle='#b78b52'; ctx.lineWidth=2; inkLine(ctx,x,y,x,y+18,1,.3);
     ctx.fillStyle='#61778f'; ctx.strokeStyle=C.ink; ctx.lineWidth=1.2;
     ctx.beginPath(); ctx.moveTo(x-2,y+20); ctx.bezierCurveTo(x-20,y+9,x-28,y+29,x-7,y+31);
@@ -8934,6 +9091,14 @@ function drawDen(G){
       ctx.beginPath(); ctx.moveTo(-4,3); ctx.quadraticCurveTo(0,-5,4,3); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
     }
     denTag('fay-shells',x-38,y-29,76,40);
+  }
+  if(denHas('frog-rock-postcard')){
+    const x=W*.26,y=lowerShelfY-28;
+    drawDenFrogPostcard(x,y); denTag('frog-rock-postcard',x-40,y-30,80,60);
+  }
+  if(denHas('ferry-mms')){
+    const x=W*.66,y=lowerShelfY-34;
+    drawDenMms(x,y); denTag('ferry-mms',x-31,y-38,62,74);
   }
   const caps=denCount('bottleCap');
   if(caps){
@@ -9192,10 +9357,15 @@ function drawJimothy(g,p){
     eye='squint';
     tailA=2.7; tailCurl=-0.2;
   } else if(st==='hang'){
-    BY=-1; SY=1.02; pitch=0.05;
+    BY=-1; SY=1.02; pitch=0.05+(p.hangSway||0)*0.08;
     headDrop=1.0;
     tailA=2.4; tailCurl=0.12;
     eye='open';
+  } else if(st==='swing'){
+    BY=7; SY=.97; pitch=(p.riding?p.riding.ang*.14:0);
+    headDrop=-.5; headFwd=.4; showLegs='swing';
+    tailA=2.55-(p.riding?p.riding.av*.025:0); tailCurl=.10;
+    eye=(p.swingCharging?'squint':'wide');
   } else if(st==='hurt'){
     pitch=Math.sin(t*20)*0.40; BY=-2;
     eye='shut'; mouth='open'; legReach=1.2; legLift=0.4;
@@ -9251,7 +9421,7 @@ function drawJimothy(g,p){
   g.scale(face,1);
 
   /* ---------- shadow ---------- */
-  if(st!=='hang'){
+  if(st!=='hang'&&st!=='swing'){
     g.save(); g.globalAlpha=0.15; g.fillStyle=C.ink;
     g.beginPath(); g.ellipse(0,1,20,4.2,0,0,6.3); g.fill(); g.restore();
   }
@@ -9517,21 +9687,36 @@ function drawJimothy(g,p){
   } else if(showLegs==='sit'){
     limb(g,HIPB[0],HIPB[1]+2,HIPB[0]-6,gy,-1,2.9,FURX,0);
     limb(g,HIPF[0],HIPF[1],HIPF[0]+5,-9,1,2.7,FURX,-0.5);
+  } else if(showLegs==='swing'){
+    /* Haunches folded onto the plank, hind paws dangling on either side. */
+    g.save(); g.globalAlpha=.62;
+    limb(g,HIPB[0]-2,HIPB[1]+2,HIPB[0]-10,gy+2,-1,2.6,FURD,-.1);
+    g.restore();
+    limb(g,HIPB[0]+2,HIPB[1]+2,HIPB[0]-7,gy+3,-1,2.9,FURX,.05);
   }
   if(st==='hang'){
     // both front paws grip above; the long hind legs dangle
+    const hp=p.hangPhase||t*4;
     limb(g,HIPF[0]-1,HIPF[1]-9,HIPF[0]+2,-63,1,2.9,FURX,-1.4);
     limb(g,HIPB[0]+5,HIPB[1]-9,HIPB[0]+8,-63,-1,2.6,FURD,-1.4);
-    limb(g,HIPB[0],HIPB[1]+3,HIPB[0]-3+Math.sin(t*4)*7,gy+3,-1,3.0,FURX,0.2);
-    limb(g,HIPF[0],HIPF[1]+3,HIPF[0]+3+Math.sin(t*4+1)*7,gy+3,1,3.0,FURX,0.2);
+    limb(g,HIPB[0],HIPB[1]+3,HIPB[0]-3+Math.sin(hp)*7,gy+3,-1,3.0,FURX,0.2);
+    limb(g,HIPF[0],HIPF[1]+3,HIPF[0]+3+Math.sin(hp+1)*7,gy+3,1,3.0,FURX,0.2);
+  }else if(st==='swing'){
+    /* Both front paws visibly hold the ropes instead of standing stiffly on
+       the seat. The charged-release pose pulls the paws closer together. */
+    const squeeze=p.swingCharging?2:0;
+    limb(g,HIPF[0]-1,HIPF[1]-6,HIPF[0]+5-squeeze,-52,1,2.9,FURX,-1.35);
+    g.save(); g.globalAlpha=.62;
+    limb(g,HIPF[0]-6,HIPF[1]-5,HIPF[0]-2+squeeze,-50,1,2.5,FURD,-1.35);
+    g.restore();
   }
 
   /* ---------- anything he is carrying ---------- */
-  if(p.hasBag && st!=='hang' && st!=='slide' && st!=='eat'){
+  if(p.hasBag && st!=='hang' && st!=='swing' && st!=='slide' && st!=='eat'){
     g.save(); g.translate(NX+7,NY+7); g.rotate(0.18+Math.sin(t*2)*0.05);
     g.scale(0.76,0.76); drawBagLocal(g); g.restore();
   }
-  if(p.hasBread && st!=='hang' && st!=='slide' && st!=='eat'){
+  if(p.hasBread && st!=='hang' && st!=='swing' && st!=='slide' && st!=='eat'){
     g.save(); g.translate(NX+6,NY+6); g.rotate(0.12+Math.sin(t*2)*0.04);
     g.scale(0.9,0.9); drawBreadLocal(g); g.restore();
   }
@@ -9568,6 +9753,7 @@ function drawBreadLocal(g){
   g.beginPath(); g.ellipse(0.5,-1.0,4.6,2.6,-0.1,0,6.3); g.fill(); g.stroke();
   g.restore();
 }
+
 /* ============================================================
    GAME LOOP
    ============================================================ */

@@ -2710,7 +2710,10 @@ function syncTouchUI(){
   const gameplay=(typeof G!=='undefined'&&G.state==='playing');
   pad.classList.toggle('gameplay',gameplay);
   const p=(typeof G!=='undefined'&&G.p)?G.p:null;
-  const charge=gameplay&&p&&p.charging?clamp(p.chargeT/CHARGE_MAX,0,1):0;
+  const charge=gameplay&&p
+    ?(p.swingCharging?clamp(p.swingChargeT/CHARGE_MAX,0,1)
+      :(p.charging?clamp(p.chargeT/CHARGE_MAX,0,1):0))
+    :0;
   const angle=Math.round(charge*360);
   if(angle===lastChargeAngle) return;
   lastChargeAngle=angle;

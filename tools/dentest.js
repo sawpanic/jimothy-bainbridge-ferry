@@ -57,9 +57,17 @@ fs.mkdirSync(outdir,{recursive:true});
         updateEntities(G,1/60);
         return k.got;
       };
+      resetGame(1); G.state='playing';
+      const mmsCollected=collectKind('ferryMms');
+
+      resetGame(2); G.state='playing';
+      const frogPostcardCollected=collectKind('frogPostcard');
+      const blackberryCollected=collectKind('berry');
       const pumpkinCollected=collectKind('pumpkinKeepsake');
       const nancyTrigger=LV.triggers.find(t=>/portland-ticket/.test(t.fn.toString()));
       if(nancyTrigger) nancyTrigger.fn(G);
+      const nancySemantics=!!nancyTrigger&&/Sealy seal!/.test(nancyTrigger.fn.toString())&&
+        !/gives Jimothy|hands Jimothy/i.test(nancyTrigger.fn.toString());
 
       startEpisode(2); G.state='playing';
       const clamCollected=collectKind('clamKeepsake');
@@ -113,8 +121,11 @@ fs.mkdirSync(outdir,{recursive:true});
         updateWildlife(G,tractor,1/60);
       }
       const earned={
+        mms:mmsCollected&&DenSave.has('ferry-mms'),
+        frogPostcard:frogPostcardCollected&&DenSave.has('frog-rock-postcard'),
+        blackberryLeaf:blackberryCollected&&DenSave.has('blackberry-leaf-print'),
         pumpkin:pumpkinCollected&&DenSave.has('halloween-pumpkin'),
-        ticket:!!nancyTrigger&&DenSave.has('portland-ticket'),
+        ticket:nancySemantics&&DenSave.has('portland-ticket'),
         clams:clamCollected&&DenSave.has('fay-clams'),
         dreidel:!!tractor&&DenSave.has('dreidel'),
         hermitQuest:hermitQuest.complete&&hermitQuest.rewarded
@@ -145,6 +156,10 @@ fs.mkdirSync(outdir,{recursive:true});
     const persisted=await page.evaluate(()=>({
       silver:DenSave.count('silverDollar'),
       ticket:DenSave.has('ferry-ticket'),
+      nancyTicket:DenSave.has('portland-ticket'),
+      mms:DenSave.has('ferry-mms'),
+      frogPostcard:DenSave.has('frog-rock-postcard'),
+      blackberryLeaf:DenSave.has('blackberry-leaf-print'),
       hermitStage:DenSave.questStage(HERMIT_SHELL_QUEST),
       hermitShell:DenSave.has('hermit-old-shell')
     }));
@@ -161,12 +176,16 @@ fs.mkdirSync(outdir,{recursive:true});
       result.hermitState.bounded&&result.hermitState.hides&&
       result.inDen.decorations.includes('silver-dollars')&&
       result.inDen.decorations.includes('ferry-ticket')&&
+      result.inDen.decorations.includes('ferry-mms')&&
+      result.inDen.decorations.includes('frog-rock-postcard')&&
+      result.inDen.decorations.includes('blackberry-leaf-print')&&
       result.inDen.decorations.includes('portland-ticket')&&
       result.inDen.decorations.includes('dreidel')&&
       result.inDen.decorations.includes('halloween-pumpkin')&&
       result.inDen.decorations.includes('fay-clams')&&
       result.inDen.decorations.includes('hermit-old-shell')&&
-      persisted.silver===1&&persisted.ticket&&persisted.hermitStage===3&&
+      persisted.silver===1&&persisted.ticket&&persisted.nancyTicket&&persisted.mms&&
+      persisted.frogPostcard&&persisted.blackberryLeaf&&persisted.hermitStage===3&&
       persisted.hermitShell&&errors.length===0;
     if(!ok) pass=false;
     console.log(tag,ok?'DEN OK':'DEN FAIL',JSON.stringify({result,persisted,errors}));

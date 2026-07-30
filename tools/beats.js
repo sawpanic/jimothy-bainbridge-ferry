@@ -18,6 +18,7 @@ const BEATS = [
   ['ch1_public_market',  1, 0,  1500],
   ['ch1_vehicle_deck',   1, 0,  2900],
   ['ch1_cabin',          1, 0,  5600],
+  ['ch1_vending',        1, 0,  7048],
   ['ch1_outdoor_deck',   1, 0,  8600],
   ['ch1_bainbridge',     1, 0, 11400],
   ['ep1_frog_rock',      2, 1,  -830],

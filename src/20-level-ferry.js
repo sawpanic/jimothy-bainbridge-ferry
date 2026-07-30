@@ -149,6 +149,9 @@ function buildFerry(){
   P('pot',6820,FLOOR-88,42,30);
   SNACK(6900,FLOOR-92); SNACK(6940,FLOOR-92); SHINY(6980,FLOOR-96);
   S(7040,FLOOR-104,62,104,'vending');
+  /* A bright little packet from the ferry dispenser. It is a real pickup,
+     so the den never displays it before Jimothy actually finds it. */
+  SNACK(7082,FLOOR-126,'ferryMms');
   SNACK(7130,FLOOR-30);
   ENT({kind:'dog',x:7240,y:FLOOR-40,w:44,h:40,home:7240,r:80,t:0,dir:-1,bark:0});
   ENT({kind:'passenger',x:7300,y:FLOOR-54,w:30,h:54,x0:7200,x1:7420,dir:1,sp:30,t:0,hat:1,big:1.35});

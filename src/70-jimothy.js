@@ -210,10 +210,15 @@ function drawJimothy(g,p){
     eye='squint';
     tailA=2.7; tailCurl=-0.2;
   } else if(st==='hang'){
-    BY=-1; SY=1.02; pitch=0.05;
+    BY=-1; SY=1.02; pitch=0.05+(p.hangSway||0)*0.08;
     headDrop=1.0;
     tailA=2.4; tailCurl=0.12;
     eye='open';
+  } else if(st==='swing'){
+    BY=7; SY=.97; pitch=(p.riding?p.riding.ang*.14:0);
+    headDrop=-.5; headFwd=.4; showLegs='swing';
+    tailA=2.55-(p.riding?p.riding.av*.025:0); tailCurl=.10;
+    eye=(p.swingCharging?'squint':'wide');
   } else if(st==='hurt'){
     pitch=Math.sin(t*20)*0.40; BY=-2;
     eye='shut'; mouth='open'; legReach=1.2; legLift=0.4;
@@ -269,7 +274,7 @@ function drawJimothy(g,p){
   g.scale(face,1);
 
   /* ---------- shadow ---------- */
-  if(st!=='hang'){
+  if(st!=='hang'&&st!=='swing'){
     g.save(); g.globalAlpha=0.15; g.fillStyle=C.ink;
     g.beginPath(); g.ellipse(0,1,20,4.2,0,0,6.3); g.fill(); g.restore();
   }
@@ -535,21 +540,36 @@ function drawJimothy(g,p){
   } else if(showLegs==='sit'){
     limb(g,HIPB[0],HIPB[1]+2,HIPB[0]-6,gy,-1,2.9,FURX,0);
     limb(g,HIPF[0],HIPF[1],HIPF[0]+5,-9,1,2.7,FURX,-0.5);
+  } else if(showLegs==='swing'){
+    /* Haunches folded onto the plank, hind paws dangling on either side. */
+    g.save(); g.globalAlpha=.62;
+    limb(g,HIPB[0]-2,HIPB[1]+2,HIPB[0]-10,gy+2,-1,2.6,FURD,-.1);
+    g.restore();
+    limb(g,HIPB[0]+2,HIPB[1]+2,HIPB[0]-7,gy+3,-1,2.9,FURX,.05);
   }
   if(st==='hang'){
     // both front paws grip above; the long hind legs dangle
+    const hp=p.hangPhase||t*4;
     limb(g,HIPF[0]-1,HIPF[1]-9,HIPF[0]+2,-63,1,2.9,FURX,-1.4);
     limb(g,HIPB[0]+5,HIPB[1]-9,HIPB[0]+8,-63,-1,2.6,FURD,-1.4);
-    limb(g,HIPB[0],HIPB[1]+3,HIPB[0]-3+Math.sin(t*4)*7,gy+3,-1,3.0,FURX,0.2);
-    limb(g,HIPF[0],HIPF[1]+3,HIPF[0]+3+Math.sin(t*4+1)*7,gy+3,1,3.0,FURX,0.2);
+    limb(g,HIPB[0],HIPB[1]+3,HIPB[0]-3+Math.sin(hp)*7,gy+3,-1,3.0,FURX,0.2);
+    limb(g,HIPF[0],HIPF[1]+3,HIPF[0]+3+Math.sin(hp+1)*7,gy+3,1,3.0,FURX,0.2);
+  }else if(st==='swing'){
+    /* Both front paws visibly hold the ropes instead of standing stiffly on
+       the seat. The charged-release pose pulls the paws closer together. */
+    const squeeze=p.swingCharging?2:0;
+    limb(g,HIPF[0]-1,HIPF[1]-6,HIPF[0]+5-squeeze,-52,1,2.9,FURX,-1.35);
+    g.save(); g.globalAlpha=.62;
+    limb(g,HIPF[0]-6,HIPF[1]-5,HIPF[0]-2+squeeze,-50,1,2.5,FURD,-1.35);
+    g.restore();
   }
 
   /* ---------- anything he is carrying ---------- */
-  if(p.hasBag && st!=='hang' && st!=='slide' && st!=='eat'){
+  if(p.hasBag && st!=='hang' && st!=='swing' && st!=='slide' && st!=='eat'){
     g.save(); g.translate(NX+7,NY+7); g.rotate(0.18+Math.sin(t*2)*0.05);
     g.scale(0.76,0.76); drawBagLocal(g); g.restore();
   }
-  if(p.hasBread && st!=='hang' && st!=='slide' && st!=='eat'){
+  if(p.hasBread && st!=='hang' && st!=='swing' && st!=='slide' && st!=='eat'){
     g.save(); g.translate(NX+6,NY+6); g.rotate(0.12+Math.sin(t*2)*0.04);
     g.scale(0.9,0.9); drawBreadLocal(g); g.restore();
   }

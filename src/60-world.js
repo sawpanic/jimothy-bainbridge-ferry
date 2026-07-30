@@ -1387,7 +1387,8 @@ function drawTitle(G){
 
   ctx.save(); ctx.textAlign='left'; ctx.globalAlpha=0.8;
   ctx.fillStyle=C.ink; ctx.font='14px "Iowan Old Style",Gelasio,Georgia,serif';
-  const help=['← →   scurry','SPACE   hold to charge the Jimothy Hop','↓   loaf  ·  run + ↓   belly slide','jump into pipes & ropes to hang'];
+  const help=['\u2190 \u2192   scurry','SPACE   hold to charge the Jimothy Hop','\u2193   loaf  \u00b7  run + \u2193   belly slide',
+              'hang/swing: \u2190 \u2192 move or pump \u00b7 release HOP to launch'];
   help.forEach((l,i)=>ctx.fillText(l,26,H-118+i*20));
   ctx.restore();
 }

@@ -15,6 +15,8 @@ function makePlayer(x,y){
     hurtT:0, invuln:0, hidden:false, bar:null, barCool:0, dropT:0, kipLock:false,
     squash:1, stretch:1, gait:0, blink:0, blinkT:rnd(1,3), tail:[], ear:0, prevBottom:y+STAND_H,
     respawn:{x:x,y:y}, hasBag:false, hasBread:false, riding:null, sniffT:0, lockT:0, slideT:0, landT:0, wet:0, cheerT:0, eatT:0, dead:false,
+    swingJumpLock:false, swingCharging:false, swingChargeT:0,
+    hangSway:0, hangPhase:0,
     /* M2: idle ladder + secondary motion + stride events */
     idleT:0, idlePose:null, idlePoseT:0, idleSeq:0,
     vxSm:0, flickT:0, prevFacing:1, prevFrontPh:0, prevBackPh:0 };
@@ -154,18 +156,31 @@ function updatePlayer(G,dt){
     const sw=p.riding;
     const sp=swingSeat(sw);
     p.x=sp[0]-p.w/2; p.y=sp[1]-p.h+2; p.vx=0; p.vy=0;
-    p.state='idle'; p.facing=1;
-    if(dir) sw.pump=dir;
-    if(I.jumpPressed||I.jumpHeld){
-      const v=sw.av*sw.L;                       // tangential speed
-      const fwd = (sw.av>0);
-      p.vx = fwd ? Math.max(430, v*1.30+150) : Math.max(120, Math.abs(v)*0.5);
-      p.vy = -(560+Math.min(220,Math.abs(v)*0.42));
+    p.state='swing'; sw.pump=dir;
+    const tangentX=Math.cos(sw.ang)*sw.av*sw.L;
+    const tangentY=-Math.sin(sw.ang)*sw.av*sw.L;
+    if(Math.abs(tangentX)>12) p.facing=sign(tangentX);
+    /* Landing with HOP still held must not fling Jimothy straight back off.
+       Release once, then hold to gather himself and release again to launch. */
+    if(!I.jumpHeld) p.swingJumpLock=false;
+    if(I.jumpHeld&&!p.swingJumpLock){
+      p.swingCharging=true;
+      p.swingChargeT=Math.min(CHARGE_MAX,p.swingChargeT+dt);
+    }else if(p.swingCharging&&!I.jumpHeld){
+      const c=clamp(p.swingChargeT/CHARGE_MAX,0,1);
+      const launchDir=sign(tangentX)||dir||p.facing||1;
+      p.vx=tangentX*1.18+launchDir*(105+105*c);
+      p.vy=Math.min(-360,tangentY*.78-(410+235*c));
       p.riding=null; sw.rider=null; sw.cool=0.5;
-      p.state='air'; p.onGround=false; p.buffer=0; p.charging=false;
-      Sfx.hop(0.8); spawnP('dust',p.x+p.w/2,p.y+p.h,6,{ry:26,rx:60,life:0.4,r:3});
+      sw.pump=0; p.state='air'; p.onGround=false; p.buffer=0;
+      p.swingCharging=false; p.swingChargeT=0; p.swingJumpLock=false;
+      Sfx.hop(Math.max(.25,c)); spawnP('dust',p.x+p.w/2,p.y+p.h,7,{ry:28,rx:72,life:0.45,r:3});
     }
-    if(I.down){ p.riding=null; sw.rider=null; sw.cool=0.5; p.vy=40; }
+    if(I.down){
+      p.riding=null; sw.rider=null; sw.cool=0.5; sw.pump=0;
+      p.vx=tangentX*.45; p.vy=70; p.state='air';
+      p.swingCharging=false; p.swingChargeT=0; p.swingJumpLock=false;
+    }
     return;
   }
 
@@ -189,19 +204,29 @@ function updatePlayer(G,dt){
   /* ---- HANGING ---- */
   if(p.state==='hang'){
     const b=p.bar;
-    p.vy=0; p.y=b.y-4; setH(p,STAND_H);
-    p.vx = lerp(p.vx, dir*128, 0.22);
+    /* Physics body sits below the bar; with the renderer's paws at -63 local
+       pixels this puts both hands directly on the pipe instead of making
+       Jimothy appear to perch on top of it. */
+    p.vy=0; p.y=b.y+28; setH(p,STAND_H);
+    p.hangPhase=(p.hangPhase||0)+dt*(4.2+Math.abs(dir)*2.2);
+    p.hangSway=lerp(p.hangSway||0,dir,Math.min(1,dt*8));
+    p.vx = lerp(p.vx, dir*142, 0.22);
     if(dir) p.facing=dir;
     moveX(p,p.vx*dt);
     // stay on the bar
     if(p.x+p.w<b.x-6||p.x>b.x+b.w+6){ p.state='air'; p.bar=null; p.barCool=0.2; }
-    if(I.down){ p.state='air'; p.bar=null; p.barCool=0.28; p.vy=60; Sfx.slide(); }
+    if(I.down){
+      p.state='air'; p.bar=null; p.barCool=0.28; p.vy=60;
+      p.charging=false; p.chargeT=0; Sfx.slide();
+    }
     // charge a kip and launch (must let go of HOP first, or you'd fling straight back off)
     if(!I.jumpHeld) p.kipLock=false;
     if(I.jumpHeld && !p.kipLock){ p.charging=true; p.chargeT=Math.min(CHARGE_MAX,p.chargeT+dt); }
     else if(p.charging && !I.jumpHeld){
       const c=clamp(p.chargeT/CHARGE_MAX,0,1);
-      p.vy = -(400+300*c); p.vx += dir*(150+90*c);
+      const launchDir=dir||sign(p.hangSway)||p.facing||1;
+      p.vy = -(405+305*c);
+      p.vx = launchDir*(175+135*c)+p.hangSway*55;
       p.state='air'; p.bar=null; p.barCool=0.3; p.charging=false; p.chargeT=0;
       Sfx.hop(c); spawnP('dust',p.x+p.w/2,p.y+p.h,5,{ry:30,rx:50,life:0.4,r:3});
     }
@@ -342,7 +367,8 @@ function updatePlayer(G,dt){
   /* ---- BAR GRAB ---- */
   if(!p.onGround && !I.down && p.state!=='hang'){
     const b=grabBar(p);
-    if(b){ p.bar=b; p.state='hang'; p.vy=0; p.vx*=0.4; p.chargeT=0; p.charging=false; p.kipLock=I.jumpHeld;
+    if(b){ p.bar=b; p.state='hang'; p.vy=0; p.hangSway=clamp(p.vx/128,-1,1); p.vx*=0.4;
+      p.hangPhase=0; p.chargeT=0; p.charging=false; p.kipLock=I.jumpHeld;
       Sfx.bump(); spawnP('dust',p.x+p.w/2,p.y,3,{ry:20,rx:26,life:0.3,r:2.4}); }
   }
 
@@ -388,17 +414,21 @@ function checkDrown(G,p){
 }
 function respawn(G){
   const p=G.p;
+  if(p.riding){ p.riding.rider=null; p.riding.pump=0; p.riding=null; }
   p.x=p.respawn.x; p.y=p.respawn.y-STAND_H-2; setH(p,STAND_H);
   p.vx=0;p.vy=0;p.state='idle';p.dead=false;p.invuln=1.2;p.hurtT=0;p.bar=null;
+  p.charging=false;p.chargeT=0;p.swingCharging=false;p.swingChargeT=0;p.swingJumpLock=false;
   G.oops++;
 }
 function fluster(G,fromX,msg){
   const p=G.p;
   if(p.invuln>0||p.hurtT>0||p.state==='win') return;
+  if(p.riding){ p.riding.rider=null; p.riding.pump=0; p.riding=null; }
   p.state='hurt'; p.hurtT=0.5; p.invuln=1.5;
   if(canStand(p)) setH(p,STAND_H);
   p.vy=-330; p.vx = (p.x+p.w/2 < fromX ? -1:1)*190;
   p.bar=null; p.charging=false; p.chargeT=0;
+  p.swingCharging=false; p.swingChargeT=0; p.swingJumpLock=false;
   Sfx.fluster(); G.shake=7;
   spawnP('star',p.x+p.w/2,p.y+4,7,{ry:-140,rx:120,life:0.7,r:4});
   if(G.snacks>0 && Math.random()<0.8){
