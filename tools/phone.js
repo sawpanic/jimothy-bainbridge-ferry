@@ -35,9 +35,11 @@ fs.mkdirSync(outdir, { recursive: true });
     };
     for (const [name, ch, ep, x] of [
       ['ch1_house',1,1,700],
-      ['ch1_four_waves',1,1,11410],
+      ['ch1_porch_roof',1,1,1900],
+      ['ch1_four_waves',1,1,9180],
       ['ch1_oculus',1,2,1120],
       ['ch1_aquarium',1,2,3300],
+      ['ch1_jelly_springs',1,2,4720],
       ['ch1_dock',1,3,600],
       ['ch1_deck',1,3,3400],
       ['ep1_beach',2,1,1900],

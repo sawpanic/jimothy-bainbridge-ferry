@@ -61,7 +61,10 @@ fs.mkdirSync(outdir, { recursive: true });
 
   if (!castOnly) {
     // Chapter 1, stage 1 — Montlake Halloween
-    const montlake = [200, 900, 1800, 3000, 4200, 5200, 6400, 7240, 8400, 9600, 10600, 11410, 12100];
+    const montlake = [
+      200, 700, 1200, 1570, 2300, 3400, 4100, 4700,
+      5500, 6200, 7010, 8060, 8830, 9180, 9700
+    ];
     for (const x of montlake) { await go(1, 1, x); await shot('ch1_montlake_x' + x); }
 
     // Chapter 1, stage 2 — public waterfront and Aquarium exteriors

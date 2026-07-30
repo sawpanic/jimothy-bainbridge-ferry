@@ -487,8 +487,12 @@ function drawJimothy(g,p){
     g.beginPath(); g.arc(HX-3.9,HY-3.2,0.62,0,6.3); g.fill();
   }
   // nose + mouth
-  g.fillStyle=FURX; g.strokeStyle=C.ink; g.lineWidth=1.1;
+  g.fillStyle=(p.berryNoseT||0)>0?'#55458f':FURX; g.strokeStyle=C.ink; g.lineWidth=1.1;
   g.beginPath(); g.ellipse(NX+1.5,NY+0.2,1.9,1.5,0.2,0,6.3); g.fill(); g.stroke();
+  if((p.berryNoseT||0)>0){
+    g.fillStyle='rgba(213,205,255,0.72)';
+    g.beginPath(); g.arc(NX+2.1,NY-0.3,0.55,0,6.3); g.fill();
+  }
   g.strokeStyle=C.ink; g.lineWidth=1.1;
   if(mouth==='open'){
     g.beginPath(); g.ellipse(NX-0.8,NY+3.6,1.8,1.9,0,0,6.3);

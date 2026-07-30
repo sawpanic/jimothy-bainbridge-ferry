@@ -15,7 +15,7 @@ function makePlayer(x,y){
     hurtT:0, invuln:0, hidden:false, bar:null, barCool:0, dropT:0, kipLock:false,
     squash:1, stretch:1, gait:0, blink:0, blinkT:rnd(1,3), tail:[], ear:0, prevBottom:y+STAND_H,
     respawn:{x:x,y:y}, hasBag:false, hasBread:false, riding:null, sniffT:0, lockT:0, slideT:0, landT:0, wet:0, cheerT:0, eatT:0,
-    waveT:0, waveBig:false, rayWonderT:0, dead:false,
+    waveT:0, waveBig:false, rayWonderT:0, berryNoseT:0, dead:false,
     swingJumpLock:false, swingCharging:false, swingChargeT:0,
     hangSway:0, hangPhase:0,
     /* M2: idle ladder + secondary motion + stride events */
@@ -144,6 +144,7 @@ function updatePlayer(G,dt){
   p.landT=Math.max(0,p.landT-dt); p.cheerT=Math.max(0,p.cheerT-dt);
   p.waveT=Math.max(0,(p.waveT||0)-dt);
   p.rayWonderT=Math.max(0,(p.rayWonderT||0)-dt);
+  p.berryNoseT=Math.max(0,(p.berryNoseT||0)-dt);
   p.blinkT-=dt; if(p.blinkT<=0){ p.blink=0.12; p.blinkT=rnd(1.8,4.6); }
   p.blink=Math.max(0,p.blink-dt);
   if(I.jumpPressed) p.buffer=BUFFER;
@@ -344,6 +345,33 @@ function updatePlayer(G,dt){
     else if(f.kind==='vent'){
       const on = (Math.sin(G.time*1.6+ (f.phase||0))>-0.2);
       if(on){ p.vy = Math.min(p.vy, -f.power*0.62); if(Math.random()<0.5) spawnP('steam',p.x+p.w/2,p.y+p.h,1,{ry:-40,rx:24,life:0.5,r:5}); }
+    }
+    else if(f.kind==='spray'){
+      const on = Math.sin(G.time*1.85+(f.phase||0))>0.12;
+      if(on){
+        p.vy=Math.min(p.vy,-f.power*0.58);
+        p.vx+=(f.force||0)*dt;
+        if(Math.random()<0.48) spawnP('splash',p.x+p.w/2,p.y+p.h,1,{ry:-160,rx:54,life:0.48,r:3.2});
+      }
+    }
+    else if(f.kind==='springweb'||f.kind==='jellybounce'){
+      f.cool=Math.max(0,(f.cool||0)-dt);
+      if(f.cool<=0 && p.vy>90 && !p.onGround){
+        p.vy=-(f.power||700); p.onGround=false; p.state='air';
+        p.squash=0.78; p.stretch=1.22; f.cool=0.34;
+        Sfx.bump(); spawnP(f.kind==='springweb'?'dust':'splash',p.x+p.w/2,p.y+p.h,7,
+          {ry:-110,rx:86,life:0.52,r:3.4,col:f.kind==='springweb'?'#ece9df':'#8bc9d4'});
+      }
+    }
+    else if(f.kind==='gutterflow'){
+      p.vx+=f.force*dt*(p.onGround?0.9:0.35);
+      if(p.onGround&&Math.abs(p.vx)>80&&Math.random()<0.22)
+        spawnP('splash',p.x+p.w/2,p.y+p.h,1,{ry:-80,rx:34,life:0.35,r:2.4});
+    }
+    else if(f.kind==='blueberry'&&!f.picked){
+      f.picked=true; p.berryNoseT=3.8; p.cheerT=Math.max(p.cheerT,0.65);
+      Sfx.snack(); G.say('blueberry!',p.x+p.w/2,p.y-18,1.25);
+      spawnP('crumb',p.x+p.w/2,p.y+8,8,{ry:-90,rx:86,life:0.62,r:3.1,col:'#5360a6'});
     }
     else if(f.kind==='puddle' && p.onGround){ slippery=true; }
     else if(f.kind==='shallow' && p.onGround){

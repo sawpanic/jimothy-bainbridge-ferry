@@ -6,10 +6,14 @@ Ships as a single self-contained HTML file.
 
 **Play online:** https://sawpanic.github.io/jimothy-bainbridge-ferry/
 
-Chapter One now opens on a rainy Halloween walk through Montlake, continues
-past the public Seattle Aquarium waterfront, and then joins the original ferry
-journey to Bainbridge Island. Four anonymous neighborhood friends wave from
-different decorated blocks. Pause or loaf near each one and Jimothy waves back.
+Chapter One now opens on a bright, post-rain Halloween walk through a lush
+Seattle neighborhood, continues past the public Seattle Aquarium waterfront,
+and then joins the original ferry journey to Bainbridge Island. Blueberry
+bushes, a working porch swing-to-mossy-roof route, animated yard decorations,
+elastic webs, puddles, wildlife, tide life, a responsive Oculus ray, jelly
+springs, and harbor spray make each block playable. Four anonymous neighborhood
+friends wave from different decorated blocks. Pause or loaf near each one and
+Jimothy waves back.
 
 **Play:** open `dist/jimothy.html` in any browser (works from `file://`).
 Phone: touch anywhere on the left side and a small floating stick appears under
@@ -65,7 +69,7 @@ GitHub Pages serves the same deterministic build from the root `index.html`.
 Requires Playwright (`npm i playwright` once, anywhere on NODE_PATH).
 
 ```
-node tools/beats.js       # renders 20 story beats + scripted run; fails on any uncaught exception
+node tools/beats.js       # renders every named story beat + scripted run; fails on any uncaught exception
 node tools/touchtest.js   # verifies a held direction survives a HOP tap (multi-touch)
 node tools/movementtest.js # verifies swing pumping/launches and bar kips/drops
 node tools/phone.js       # phone-viewport screenshots

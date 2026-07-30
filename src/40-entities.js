@@ -375,6 +375,7 @@ function updateBeachEntity(G,e,dt,i){
 }
 
 function drawSwing(e,G){
+  if(e.porch){ drawPorchSwing(e,G); return; }
   if(e.city){ drawSkeletonTreeSwing(e,G); return; }
   const g=ctx;
   const s=swingSeat(e);

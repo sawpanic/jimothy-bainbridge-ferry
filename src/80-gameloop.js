@@ -37,7 +37,7 @@ const G = {
    ------------------------------------------------------------------ */
 const CHAPTERS=[
   {n:1, title:'The Bainbridge Ferry',   sub:'Montlake \u00b7 Seattle Waterfront \u00b7 Seattle \u2192 Bainbridge Island',
-   objective:'Follow the porch lights.'},
+   objective:'Follow the gardens downhill.'},
   {n:2, title:'The Bainbridge Adventure', sub:'Frog Rock \u00b7 Point Monroe \u00b7 Fay Bainbridge \u00b7 Grand Forest',
    objective:'Explore the beach and say hello.'}
 ];
@@ -48,7 +48,7 @@ function chapterDef(n){ return CHAPTERS[clamp((n|0)-1,0,CHAPTERS.length-1)]; }
    the public waterfront, and only then hands into the unchanged ferry. */
 const STAGES_BY_CHAPTER={
   1:[
-    {build:buildMontlake,  title:'Montlake \u00b7 Halloween', objective:'Follow the porch lights.'},
+    {build:buildMontlake,  title:'Montlake \u00b7 Halloween', objective:'Follow the gardens downhill.'},
     {build:buildWaterfront,title:'Seattle Waterfront', objective:'Follow the water south.'},
     {build:buildFerry,     title:'Colman Dock, Seattle', objective:'Follow your nose onto the ferry\u2026'}
   ],

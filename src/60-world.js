@@ -957,8 +957,22 @@ function drawGeometry(camx){
   }
   for(const o of LV.oneways){
     if(o.x>camx+VW+80||o.x+o.w<camx-80) continue;
-    inkRect(ctx,o.x,o.y,o.w,o.h,o.seed,C.paper2,C.ink,2,1,2);
-    hatch(ctx,o.x+1,o.y+5,o.w-2,o.h-5,7,C.ink,0.16,1);
+    if(o.type==='mossroof'){
+      ctx.save();
+      ctx.fillStyle='rgba(45,75,52,.22)';
+      ctx.beginPath(); ctx.ellipse(o.x+o.w/2,o.y+o.h+5,o.w*.49,8,0,0,6.3); ctx.fill();
+      inkRect(ctx,o.x,o.y,o.w,o.h,o.seed,'#58755d',C.ink,2,1,2);
+      ctx.strokeStyle='#80a06f'; ctx.lineWidth=3.2; ctx.globalAlpha=.88;
+      inkLine(ctx,o.x+5,o.y+2,o.x+o.w-5,o.y+2,o.seed+4,1.2);
+      ctx.globalAlpha=.42; ctx.fillStyle='#789864';
+      for(let x=o.x+12;x<o.x+o.w-8;x+=24){
+        ctx.beginPath(); ctx.ellipse(x,o.y+2,9+hash01(x)*8,3.4,0,0,6.3); ctx.fill();
+      }
+      ctx.restore();
+    }else{
+      inkRect(ctx,o.x,o.y,o.w,o.h,o.seed,C.paper2,C.ink,2,1,2);
+      hatch(ctx,o.x+1,o.y+5,o.w-2,o.h-5,7,C.ink,0.16,1);
+    }
   }
   for(const b of LV.bars){
     if(b.x>camx+VW+80||b.x+b.w<camx-80) continue;
@@ -1028,6 +1042,18 @@ function drawFields(G,camx){
         for(let i=0;i<5;i++){
           const t=((G.time*1.5+i*0.2)%1);
           ctx.beginPath(); ctx.arc(f.x+f.w/2+Math.sin(i*2+G.time*3)*13, f.y+f.h-t*f.h, 8+t*16,0,6.3); ctx.fill();
+        }
+        ctx.restore();
+      }
+    } else if(f.kind==='spray'){
+      const on=Math.sin(G.time*1.85+(f.phase||0))>0.12;
+      if(on){
+        ctx.save(); ctx.strokeStyle='#d8f3f4'; ctx.fillStyle='#9ed5dd'; ctx.globalAlpha=.64;
+        for(let i=0;i<10;i++){
+          const t=((G.time*1.8+i*.13)%1), x=f.x+f.w*.5+Math.sin(i*2.4)*f.w*.28*t;
+          const y=f.y+f.h-t*f.h;
+          ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+Math.sin(i)*6,y+12); ctx.stroke();
+          ctx.beginPath(); ctx.arc(x,y,2.2+t*2.4,0,6.3); ctx.fill();
         }
         ctx.restore();
       }
@@ -1220,8 +1246,9 @@ function drawPaper(){
   /* vignette first, then the paper grain multiplied over EVERYTHING —
      every layer has to sit in the paper, not on it */
   if(POST.vignette){
+    const edge=(LV&&((LV.theme==='montlake')||(LV.theme==='waterfront')))?0.16:0.30;
     const v=ctx.createRadialGradient(W/2,H/2,H*0.42,W/2,H/2,H*0.95);
-    v.addColorStop(0,'rgba(40,34,26,0)'); v.addColorStop(1,'rgba(40,34,26,0.30)');
+    v.addColorStop(0,'rgba(40,34,26,0)'); v.addColorStop(1,'rgba(40,34,26,'+edge+')');
     ctx.fillStyle=v; ctx.fillRect(0,0,W,H);
   }
   if(POST.paper){
