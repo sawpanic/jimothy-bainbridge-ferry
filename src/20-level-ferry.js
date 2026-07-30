@@ -58,7 +58,7 @@ function buildFerry(){
   SIGN(1780,FLOOR-152,'someone dropped\ntheir fries.');
   CP(2120);
   P('arch',2180,FLOOR-190,200,190);
-  SIGN(2020,FLOOR-150,'M/V Kitsap — Bainbridge Is.');
+  SIGN(2020,FLOOR-150,'M/V Wenatchee — Bainbridge Is.');
 
 
   /* ---------------- ZONE 2 — Vehicle deck ---------------- */

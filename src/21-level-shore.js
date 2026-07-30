@@ -163,6 +163,7 @@ function buildShore(){
   P('kelppile',2080,FLOOR-28,130,28);
 
   /* ============ F. the driftwood swing, the ramp climbing behind ========= */
+  P('playpail',2330,FLOOR-34,50,34,true);
   CP(2260);
   P('driftpile',2300,FLOOR-32,110,32);
   BRAMBLE(2100,FLOOR,160,90,2);
@@ -180,6 +181,7 @@ function buildShore(){
   S(3380,190,940,70,'deck');
   P('house',3430,-6,800,196,false);
   P('seawall',3330,242,1000,166,false);            // the bank the house stands on
+  P('housepiles',3396,196,908,148,false);
   P('deckrail',3380,158,940,32,true);
   PICK(2950,214,'glass'); PICK(3130,190,'shell');
   PICK(3290,150,'silverDollar');                       // 4 — high on the house ramp
@@ -254,6 +256,7 @@ function buildShore(){
   S(4630,286,96,60,'rock');
   S(4736,352,96,78,'rock');
   P('seawall',4320,250,340,150,false);             // it carries on past the deck
+  P('playrake',4892,FLOOR-38,46,38,true);
   P('fir',4980,FLOOR-262,150,262);
 
   /* ============ H. out along the rest of the sandspit ==================== */

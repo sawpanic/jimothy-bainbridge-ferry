@@ -453,7 +453,7 @@ function drawSoundTraffic(g,camx,hy,beachY,tt,alpha){
     {k:'sail', lane:0.34, sp:0.045, gap:1460, off: 720, s:1.22},
     {k:'motor',lane:0.52, sp:0.075, gap:1260, off: 380, s:1.10},
     {k:'sail', lane:0.62, sp:0.062, gap:1620, off:1040, s:1.45},
-    {k:'ferry',lane:0.10, sp:0.020, gap:2100, off: 250, s:1.00},
+    {k:'ferry',lane:0.10, sp:0.020, gap:2100, off: 250, s:1.30},
     {k:'motor',lane:0.78, sp:0.098, gap:1520, off: 900, s:1.34}
   ];
   g.save();
@@ -465,7 +465,8 @@ function drawSoundTraffic(g,camx,hy,beachY,tt,alpha){
     const sc=b.s*(0.52+b.lane*0.72);
     const bob=Math.sin(tt*(0.7+i*0.13)+i)*0.9;
     g.save(); g.translate(bx,by+bob); g.scale(sc,sc);
-    g.globalAlpha=(alpha===undefined?0.85:alpha)*(0.42+b.lane*0.5);
+    /* the ferry gets extra presence — she is the crossing itself */
+    g.globalAlpha=(alpha===undefined?0.85:alpha)*(b.k==='ferry'?0.78:(0.42+b.lane*0.5));
     if(b.k==='sail'){
       g.fillStyle='#f2efe6'; g.strokeStyle=C.ink; g.lineWidth=1.3;
       g.beginPath(); g.moveTo(0,-3); g.lineTo(0,-30); g.lineTo(11,-4); g.closePath(); g.fill(); g.stroke();
@@ -484,11 +485,38 @@ function drawSoundTraffic(g,camx,hy,beachY,tt,alpha){
       g.beginPath(); g.moveTo(-13,2.4); g.lineTo(-32,3.6); g.stroke();
       g.beginPath(); g.moveTo(-13,1.2); g.lineTo(-26,0.6); g.stroke();
     } else {
-      g.fillStyle='#eae6dc'; g.strokeStyle=C.ink; g.lineWidth=1.2;
-      g.beginPath(); g.rect(-26,-9,52,9); g.fill(); g.stroke();
-      g.beginPath(); g.rect(-16,-15,30,6); g.fill(); g.stroke();
-      g.globalAlpha*=0.7; g.fillStyle='#9aa4a8';
-      g.fillRect(-24,-7.4,48,2.2);
+      /* the Bainbridge boat in miniature — a proper WSF Jumbo Mark II:
+         white and double-ended, green sheer bands, two long window decks,
+         a pilothouse at EACH end and the black-capped stack amidships */
+      const GRN='#2e6b52';
+      g.strokeStyle=C.ink; g.lineWidth=1.2; g.fillStyle='#f0ede4';
+      g.beginPath();
+      g.moveTo(-34,-8); g.lineTo(34,-8);
+      g.quadraticCurveTo(38.5,-7.6,40,-4);
+      g.lineTo(40,-1.4); g.quadraticCurveTo(20,3,0,3);
+      g.quadraticCurveTo(-20,3,-40,-1.4); g.lineTo(-40,-4);
+      g.quadraticCurveTo(-38.5,-7.6,-34,-8);
+      g.closePath(); g.fill(); g.stroke();
+      g.fillStyle=GRN; g.fillRect(-38.6,-3.0,77.2,1.7);      // hull band
+      g.fillStyle='#f4f1e8'; g.strokeStyle=C.ink; g.lineWidth=1.1;
+      g.beginPath(); g.rect(-30,-14,60,6); g.fill(); g.stroke();   // main cabin
+      g.beginPath(); g.rect(-25,-19,50,5); g.fill(); g.stroke();   // upper deck
+      g.strokeStyle='#5c6a66'; g.lineWidth=1.1;               // window rows
+      g.beginPath(); g.moveTo(-27,-11); g.lineTo(27,-11); g.stroke();
+      g.beginPath(); g.moveTo(-22,-16.4); g.lineTo(22,-16.4); g.stroke();
+      g.strokeStyle=GRN; g.lineWidth=1.3;                     // green sheer line
+      g.beginPath(); g.moveTo(-30,-8.6); g.lineTo(30,-8.6); g.stroke();
+      g.strokeStyle=C.ink; g.lineWidth=1.0; g.fillStyle='#f4f1e8';
+      g.beginPath(); g.rect(-27,-22.6,8,3.8); g.fill(); g.stroke(); // pilothouses
+      g.beginPath(); g.rect(19,-22.6,8,3.8); g.fill(); g.stroke();
+      g.fillStyle=GRN; g.fillRect(-27,-22.6,8,1.1); g.fillRect(19,-22.6,8,1.1);
+      g.fillStyle='#e8e4d8'; g.strokeStyle=C.ink;             // the stack
+      g.beginPath(); g.rect(-3,-26,6,7.4); g.fill(); g.stroke();
+      g.fillStyle='#26262a'; g.fillRect(-3.7,-27.2,7.4,2.4);  // black cap
+      g.fillStyle=GRN; g.fillRect(-2.3,-23.6,4.6,2.6);        // green mark
+      g.globalAlpha*=0.5; g.strokeStyle='#fff'; g.lineWidth=1.4;
+      g.beginPath(); g.moveTo(-42,1.4); g.lineTo(-58,2.4); g.stroke();
+      g.beginPath(); g.moveTo(42,1.4); g.lineTo(54,2.0); g.stroke();
     }
     g.restore();
   }

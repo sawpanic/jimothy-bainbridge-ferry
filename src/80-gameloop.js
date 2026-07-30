@@ -312,6 +312,13 @@ function render(){
   drawJimothy(ctx,p);
   ctx.restore();
 
+  /* deferred entity overlays that must sit in front of Jimothy, such as
+     the tractor bucket rim while he is riding in the scoop */
+  if(G.overDraws && G.overDraws.length){
+    for(const f of G.overDraws) f();
+    G.overDraws.length=0;
+  }
+
   drawParts();
   drawSays(G);
   drawProps(camx,true);

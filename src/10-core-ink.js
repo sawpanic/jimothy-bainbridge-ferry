@@ -397,12 +397,19 @@ function makeProp(g,type,w,h,sd){
     break; }
 
   case 'railing': {
-    g.strokeStyle=I; g.lineWidth=2.4;
-    inkLine(g,0,3,w,3,sd,1.1);
-    g.lineWidth=1.8; g.globalAlpha=0.85;
-    inkLine(g,0,h*0.5,w,h*0.5,sd+4,1);
-    for(let x=4;x<w;x+=Math.max(24,w/Math.round(w/34))){ inkLine(g,x,2,x,h,sd+x,0.7); }
+    /* ferry railings are sea-green over white steel — ink underlay,
+       green paint over */
+    const GRN='#3f7259';
+    g.strokeStyle=I; g.lineWidth=3.2; inkLine(g,0,3,w,3,sd,1.1);
+    g.strokeStyle=GRN; g.lineWidth=1.9; inkLine(g,0,3,w,3,sd,1.1);
+    g.globalAlpha=0.85;
+    g.strokeStyle=I; g.lineWidth=2.2; inkLine(g,0,h*0.5,w,h*0.5,sd+4,1);
+    g.strokeStyle=GRN; g.lineWidth=1.1; inkLine(g,0,h*0.5,w,h*0.5,sd+4,1);
     g.globalAlpha=1;
+    for(let x=4;x<w;x+=Math.max(24,w/Math.round(w/34))){
+      g.strokeStyle=I; g.lineWidth=2.6; inkLine(g,x,2,x,h,sd+x,0.7);
+      g.strokeStyle=GRN; g.lineWidth=1.3; inkLine(g,x,2,x,h,sd+x,0.7);
+    }
     break; }
 
   case 'bollard': {
@@ -808,32 +815,117 @@ function makeProp(g,type,w,h,sd){
         g.restore();
       })();
     }
-    // body
-    inkRect(g,0,roof+8,w,h-roof-8,sd,'#6f7370',I,2.4,1.2,2);
+    // body — dark slate vertical-plank siding
+    inkRect(g,0,roof+8,w,h-roof-8,sd,'#585c5b',I,2.4,1.2,2);
     g.save(); inkRectPath(g,0,roof+8,w,h-roof-8,sd,1.2,2); g.clip();
-    g.globalAlpha=0.30; g.strokeStyle=I; g.lineWidth=1.2;
+    g.globalAlpha=0.35; g.strokeStyle=I; g.lineWidth=1.2;
     for(let x=6;x<w;x+=13) { g.beginPath(); g.moveTo(x,roof+8); g.lineTo(x,h); g.stroke(); }
+    g.globalAlpha=0.16; g.strokeStyle='#9aa09c'; g.lineWidth=1.0;
+    for(let x=12;x<w;x+=13) { g.beginPath(); g.moveTo(x,roof+8); g.lineTo(x,h); g.stroke(); }
     g.restore();
-    // big water-facing windows
+    /* pale fascia between the dark roof and dark wall */
+    g.strokeStyle='#d9d4c8'; g.lineWidth=3.2; g.lineCap='round';
+    g.beginPath(); g.moveTo(-8,roof+20); g.lineTo(w*0.52,roof*0.6+5); g.lineTo(w+8,roof+6.5); g.stroke();
+    // big water-facing windows in dark charcoal frames
     const wy=roof+26, wh=(h-roof-40)*0.62;
     const spans=[[0.04,0.22],[0.29,0.20],[0.55,0.13],[0.72,0.11],[0.86,0.10]];
     for(let i=0;i<spans.length;i++){
       const x=w*spans[i][0], ww=w*spans[i][1];
-      inkRect(g,x,wy,ww,wh,sd+i*7,'#cfd6d2',I,2.2,1,1);
-      g.save(); inkRectPath(g,x,wy,ww,wh,sd+i*7,1,1); g.clip();
+      inkRect(g,x,wy,ww,wh,sd+i*7,'#3a3d3d',I,2.2,1,1);
+      const inx=x+2.4, iny=wy+2.4, inw=ww-4.8, inh=wh-4.8;
+      g.save(); g.beginPath(); g.rect(inx,iny,inw,inh); g.clip();
       const gr=g.createLinearGradient(x,wy,x,wy+wh);
       gr.addColorStop(0,'#e7ecea'); gr.addColorStop(0.55,'#c2cbc8'); gr.addColorStop(1,'#f3e2bd');
-      g.fillStyle=gr; g.fillRect(x,wy,ww,wh);
+      g.fillStyle=gr; g.fillRect(inx,iny,inw,inh);
       g.globalAlpha=0.30; g.fillStyle='#fff';
       g.beginPath(); g.moveTo(x,wy+wh); g.lineTo(x+ww*0.5,wy); g.lineTo(x+ww*0.78,wy); g.lineTo(x+ww*0.28,wy+wh); g.closePath(); g.fill();
       g.globalAlpha=0.5; g.fillStyle='#6b6357';
       if(i===1){ g.fillRect(x+ww*0.2,wy+wh*0.5,ww*0.22,wh*0.5); g.fillRect(x+ww*0.55,wy+wh*0.62,ww*0.18,wh*0.38); }
       g.restore();
+      /* a slim charcoal mullion splitting the wide panes */
+      if(ww>w*0.16){ g.strokeStyle='#3a3d3d'; g.lineWidth=2.2;
+        g.beginPath(); g.moveTo(x+ww*0.52,wy+2); g.lineTo(x+ww*0.52,wy+wh-2); g.stroke(); }
     }
     // door
     inkRect(g,w*0.44,wy,w*0.08,wh+18,sd+31,'#b98d55',I,2.2,1,1);
     g.save(); g.globalAlpha=0.35; g.fillStyle=C.warm;
     g.fillRect(w*0.42,wy,w*0.12,wh+22); g.restore();
+    break; }
+
+  case 'housepiles': {  /* a beam under the deck edge with stout timber
+       posts marching down into the rip-rap */
+    const WD='#6b5236', WD2='#57422a';
+    inkRect(g,0,0,w,9,sd,WD2,I,2.2,1,1);                     // the carrying beam
+    g.save(); g.globalAlpha=0.5; g.strokeStyle=I; g.lineWidth=1;
+    g.beginPath(); g.moveTo(2,4.5); g.lineTo(w-2,4.5); g.stroke(); g.restore();
+    const n=Math.max(4,Math.round(w/95));
+    for(let i=0;i<n;i++){
+      const px=10+i*(w-26)/(n-1)+hash(sd+i*7)*6;
+      const tilt=hash(sd+i*3)*2.2;
+      const ph=h*(0.82+hash01(sd+i*5)*0.18);
+      inkRect(g,px+tilt*0.2,8,13,ph,sd+i*11,WD,I,2.0,1.1,1);
+      g.save(); g.globalAlpha=0.4; g.strokeStyle=WD2; g.lineWidth=1.2;   // grain
+      g.beginPath(); g.moveTo(px+4,12); g.lineTo(px+3.4+tilt,8+ph*0.9); g.stroke();
+      g.beginPath(); g.moveTo(px+9,12); g.lineTo(px+9.6+tilt,8+ph*0.8); g.stroke();
+      g.restore();
+      g.save(); g.globalAlpha=0.5; g.strokeStyle=I; g.lineWidth=1.6;     // tide stain
+      g.beginPath(); g.moveTo(px+0.5,8+ph*0.62); g.lineTo(px+12.5,8+ph*0.60); g.stroke();
+      g.restore();
+    }
+    break; }
+
+  case 'playpail': {  /* a toddler's duckling pail with a little red scoop
+       half-buried beside it */
+    const MINT='#b7dcc9', MINT2='#8fc0aa';
+    // the pail: a mint trapezoid with a rolled rim and a wire handle
+    g.beginPath();
+    g.moveTo(w*0.10,h*0.22); g.lineTo(w*0.62,h*0.22);
+    g.lineTo(w*0.55,h*0.98); g.lineTo(w*0.17,h*0.98); g.closePath();
+    g.fillStyle=MINT; g.fill(); g.strokeStyle=I; g.lineWidth=2.0; g.stroke();
+    g.save(); g.clip();
+    g.globalAlpha=0.45; g.fillStyle=MINT2;                     // shading
+    g.fillRect(w*0.42,h*0.1,w*0.24,h);
+    g.globalAlpha=1;
+    /* the duckling print */
+    const dx=w*0.335,dy=h*0.62,s2=w*0.085;
+    g.fillStyle='#e8c245'; g.strokeStyle=I; g.lineWidth=1.1;
+    g.beginPath(); g.ellipse(dx,dy,s2*1.25,s2*0.95,0,0,6.3); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(dx+s2*1.05,dy-s2*1.0,s2*0.72,s2*0.66,0,0,6.3); g.fill(); g.stroke();
+    g.fillStyle='#e08a3c';
+    g.beginPath(); g.moveTo(dx+s2*1.7,dy-s2*1.05); g.lineTo(dx+s2*2.3,dy-s2*0.8); g.lineTo(dx+s2*1.66,dy-s2*0.62); g.closePath(); g.fill();
+    g.fillStyle=I; g.beginPath(); g.arc(dx+s2*1.15,dy-s2*1.15,1.1,0,6.3); g.fill();
+    g.restore();
+    inkRect(g,w*0.07,h*0.16,w*0.58,h*0.13,sd+3,MINT2,I,1.8,0.8,2);   // rolled rim
+    g.strokeStyle=I; g.lineWidth=2.0;                          // wire handle at rest
+    g.beginPath(); g.arc(w*0.36,h*0.24,w*0.30,3.35,6.0); g.stroke();
+    // the little red scoop, half in the sand
+    g.save(); g.translate(w*0.92,h*0.96); g.rotate(0.35);
+    g.fillStyle='#c85b45'; g.strokeStyle=I; g.lineWidth=1.4;
+    g.beginPath(); g.moveTo(-6,0); g.quadraticCurveTo(0,-5,7,-2.4);
+    g.lineTo(6,2.2); g.quadraticCurveTo(0,3.6,-6,2.4); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+    break; }
+
+  case 'playrake': {  /* the matching yellow play rake, on its own — head
+       stuck in the sand at a jaunty angle, handle up */
+    // a little kicked-up mound of sand where the head bit in
+    g.save(); g.globalAlpha=0.55; g.fillStyle='#b3a992';
+    g.beginPath(); g.ellipse(w*0.30,h*0.97,w*0.30,h*0.10,0,0,6.3); g.fill(); g.restore();
+    g.save(); g.translate(w*0.30,h*0.92); g.rotate(0.62);
+    g.strokeStyle=I; g.lineWidth=4.6; g.lineCap='round';        // the shaft
+    g.beginPath(); g.moveTo(0,0); g.lineTo(0,-h*1.26); g.stroke();
+    g.strokeStyle='#e3b93c'; g.lineWidth=2.8;
+    g.beginPath(); g.moveTo(0,0); g.lineTo(0,-h*1.26); g.stroke();
+    g.save(); g.globalAlpha=0.5; g.strokeStyle='#b8902a'; g.lineWidth=1.0;
+    g.beginPath(); g.moveTo(-0.8,-3); g.lineTo(-0.8,-h*1.2); g.stroke(); g.restore();
+    g.fillStyle='#e08a3c'; g.strokeStyle=I; g.lineWidth=1.6;    // the head
+    g.beginPath(); g.rect(-8.5,-2.4,17,5.6); g.fill(); g.stroke();
+    g.strokeStyle=I; g.lineWidth=1.5;                           // tines, in the sand
+    for(let i=0;i<5;i++){ g.beginPath(); g.moveTo(-6.6+i*3.3,3.2); g.lineTo(-6.6+i*3.3,8.4); g.stroke(); }
+    // the wee grip at the top of the handle
+    g.fillStyle='#e08a3c';
+    g.beginPath(); g.rect(-2.6,-h*1.26-4,5.2,6); g.fill(); g.strokeStyle=I; g.lineWidth=1.3; g.stroke();
+    g.restore();
     break; }
 
   case 'deckrail': {  // dark thin metal railing, cable infill

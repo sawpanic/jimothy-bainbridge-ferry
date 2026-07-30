@@ -150,10 +150,11 @@ function updateWildlife(G,e,dt){
     if(e.mode==='drive'){
       e.vx=Math.min(88,(e.vx||0)+26*dt);
       e.x+=e.vx*dt;
-      /* he rides in the bucket; ducking is his only job */
+      /* he rides down inside the scoop, with his face above its front rim;
+         ducking is his only job */
       const duck=Input.down;
       p.x=e.x-e.w*0.56-p.w/2;
-      p.y=e.y-e.h*0.34-(duck?CROUCH_H:STAND_H)-2;
+      p.y=e.y-e.h*0.68-(duck?CROUCH_H:STAND_H)-2;
       setH(p,duck?CROUCH_H:STAND_H);
       p.vx=0; p.vy=0; p.lockT=99; p.state=duck?'loaf':'idle'; p.facing=1;
       if(e.x>e.stop && !e.done){
@@ -321,13 +322,19 @@ function drawTractor(e,G){
      fixed pixel size and then scaled to the machine, so a grown man always
      reads as a grown man next to a raccoon. */
   g.save(); g.translate(e.w*0.19, -e.h*0.60); g.scale(1.78,1.78);
-  const SKIN='#dcb188', SHIRT='#2f3a55', PANT='#7a5c38';
+  const SKIN='#dcb188', SHIRT='#566079', PANT='#7a5c38', STRAP='#c2a26b';
   g.strokeStyle=PANT; g.lineCap='round'; g.lineWidth=6.4;   // legs forward to the pedals
   g.beginPath(); g.moveTo(-2,4); g.quadraticCurveTo(-14,8,-20,14); g.stroke();
   g.fillStyle='#4a3323'; g.strokeStyle=C.ink; g.lineWidth=1.4;
   g.beginPath(); g.ellipse(-23,15,5.4,3.0,-0.2,0,6.3); g.fill(); g.stroke();
-  g.strokeStyle=SHIRT; g.lineWidth=11.0;                    // torso
+  g.strokeStyle=SHIRT; g.lineWidth=11.0;                    // torso — blue-grey tee
   g.beginPath(); g.moveTo(0,4); g.lineTo(-1,-11); g.stroke();
+  /* tan work-overall straps over each shoulder */
+  g.strokeStyle=STRAP; g.lineWidth=2.6;
+  g.beginPath(); g.moveTo(-3.8,-10.6); g.lineTo(-3.2,3); g.stroke();
+  g.beginPath(); g.moveTo(2.2,-10.4); g.lineTo(2.8,3.4); g.stroke();
+  g.fillStyle='#8a7448';                                    // strap clasps
+  g.fillRect(-4.8,-6.8,2.2,2.0); g.fillRect(1.4,-6.4,2.2,2.0);
   g.strokeStyle=SHIRT; g.lineWidth=5.0;                     // arm to the wheel
   g.beginPath(); g.moveTo(-3,-8); g.quadraticCurveTo(-13,-6,-18,-2); g.stroke();
   g.strokeStyle=SKIN; g.lineWidth=4.0;
@@ -335,7 +342,7 @@ function drawTractor(e,G){
   g.strokeStyle=SKIN; g.lineWidth=5.6;                      // neck
   g.beginPath(); g.moveTo(-1,-12); g.lineTo(-1,-15); g.stroke();
   inkEllipse(g,-1.5,-20,6.2,6.6,13,SKIN,C.ink,1.8);         // head
-  /* the full dark-grey beard */
+  /* full dark-grey beard, with no glasses or white hair */
   g.beginPath();
   g.moveTo(-7.4,-20.4);
   g.quadraticCurveTo(-8.6,-11.2,-1.5,-9.6);
@@ -358,6 +365,39 @@ function drawTractor(e,G){
   g.beginPath(); g.ellipse(-9.6,-24.2,5.6,2.0,0.06,0,6.3);
   g.fillStyle='#b8a175'; g.fill(); g.strokeStyle=C.ink; g.lineWidth=1.5; g.stroke();
   g.restore();
+  /* While Jimothy rides, the FRONT of the bucket is redrawn over him after
+     the player pass, so he sits down inside the scoop with just his head
+     peeking out. KEEP THIS PATH IN SYNC with the bucket in the 'tractor'
+     sprite painter (10-core-ink.js). */
+  if(e.aboard && G && G.state==='playing'){
+    const ex=e.x, ey=e.y+jolt, fw=e.w, fh=e.h, fc=(e.face<0?-1:1);
+    (G.overDraws||(G.overDraws=[])).push(()=>{
+      const g2=ctx; g2.save();
+      g2.translate(ex,ey); g2.scale(fc,1); g2.translate(-fw/2,-fh);
+      const w=fw, h=fh, RED='#c8392a', RED2='#a02c1f', STL='#5a5c60', I=C.ink;
+      g2.lineJoin='round'; g2.lineCap='round';
+      g2.beginPath();
+      g2.moveTo(w*-0.055,h*0.185);
+      g2.lineTo(w*0.125,h*0.20);
+      g2.lineTo(w*0.135,h*0.42);
+      g2.quadraticCurveTo(w*0.04,h*0.485,w*-0.075,h*0.44);
+      g2.quadraticCurveTo(w*-0.095,h*0.32,w*-0.055,h*0.185);
+      g2.closePath();
+      g2.fillStyle=RED; g2.fill(); g2.strokeStyle=I; g2.lineWidth=2.6; g2.stroke();
+      g2.save();
+      g2.globalAlpha=0.35; g2.fillStyle=RED2;
+      g2.beginPath();
+      g2.moveTo(w*-0.05,h*0.20); g2.lineTo(w*-0.01,h*0.21);
+      g2.quadraticCurveTo(w*-0.03,h*0.33,w*-0.005,h*0.44);
+      g2.lineTo(w*-0.06,h*0.43);
+      g2.quadraticCurveTo(w*-0.085,h*0.32,w*-0.05,h*0.20);
+      g2.closePath(); g2.fill(); g2.restore();
+      g2.strokeStyle=STL; g2.lineWidth=2.6; g2.globalAlpha=0.9;
+      g2.beginPath(); g2.moveTo(w*-0.075,h*0.445); g2.quadraticCurveTo(w*0.04,h*0.49,w*0.135,h*0.425); g2.stroke();
+      g2.globalAlpha=1;
+      g2.restore();
+    });
+  }
   /* a puff of exhaust while it is working */
   if(e.mode==='drive'){
     g.globalAlpha=0.22; g.fillStyle='#cfcabd';
@@ -470,6 +510,67 @@ function drawRowboat(e,G){
   g.beginPath(); g.rect(-40,2,30,5); g.fill(); g.stroke();
   g.beginPath(); g.rect(12,2,30,5); g.fill(); g.stroke();
 
+  /* --- her little boy, aft of the rowing thwart: brown curls, a bright
+         toddler life vest, one hand on the stern gunwale. He rides beside
+         the adult at the stern. --- */
+  {
+    /* he always stands STERN-side on screen — the bow is Jimothy's landing
+       spot, so the mirror flip must never swap the two of them */
+    g.save(); g.translate((e.face<0?-28:28),6); g.rotate(Math.sin(e.t*2.1)*0.03);
+    const KSKIN='#ecc9a6', VY='#e8b23c', VR='#c94f3f', VB='#3f6fae';
+    g.strokeStyle='#8b8f9a'; g.lineWidth=3.4; g.lineCap='round';   // little legs
+    g.beginPath(); g.moveTo(-2,-8); g.lineTo(-3,0); g.stroke();
+    g.beginPath(); g.moveTo(2.5,-8); g.lineTo(3.5,0); g.stroke();
+    g.fillStyle='#4a4640'; g.strokeStyle=C.ink; g.lineWidth=1.1;   // wee shoes
+    g.beginPath(); g.ellipse(-3.6,0.8,2.6,1.5,0,0,6.3); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(4.2,0.8,2.6,1.5,0,0,6.3); g.fill(); g.stroke();
+    /* the vest: puffy yellow with a red yoke and a blue side panel */
+    g.beginPath();
+    g.moveTo(-6.4,-8); g.quadraticCurveTo(-7.4,-16,-4.4,-19.2);
+    g.lineTo(4.6,-19.2); g.quadraticCurveTo(7.6,-16,6.8,-8);
+    g.quadraticCurveTo(0,-6.2,-6.4,-8); g.closePath();
+    g.fillStyle=VY; g.fill(); g.strokeStyle=C.ink; g.lineWidth=1.6; g.stroke();
+    g.save(); g.clip();
+    g.fillStyle=VR; g.fillRect(-8,-20,16,4.6);                    // red yoke
+    g.fillStyle=VB; g.fillRect(2.6,-15.6,6,8);                    // blue panel
+    g.globalAlpha=0.85; g.strokeStyle='#2c2c30'; g.lineWidth=1.1; // straps
+    g.beginPath(); g.moveTo(-7,-11.4); g.lineTo(7.4,-11.4); g.stroke();
+    g.beginPath(); g.moveTo(0.2,-19.4); g.lineTo(0.2,-6.6); g.stroke();
+    g.restore(); g.globalAlpha=1;
+    g.fillStyle='#2c2c30';                                        // buckle
+    g.fillRect(-1.4,-12.6,3.2,2.4);
+    /* arms: one on the vest, one holding the gunwale behind him */
+    g.strokeStyle=KSKIN; g.lineWidth=2.8; g.lineCap='round';
+    g.beginPath(); g.moveTo(-4.4,-16.4); g.quadraticCurveTo(-8.4,-14,-9.0,-10.6); g.stroke();
+    g.beginPath(); g.moveTo(4.6,-16.4); g.quadraticCurveTo(11,-14.6,14.6,-10.4); g.stroke();
+    /* head: round cheeks, big dark eyes, a mop of soft brown curls */
+    g.strokeStyle=KSKIN; g.lineWidth=3.4;
+    g.beginPath(); g.moveTo(0,-19.4); g.lineTo(0,-21); g.stroke();
+    inkEllipse(g,0.4,-25.6,5.2,5.0,(e.x|0)+3,KSKIN,C.ink,1.5);
+    const CURL='#8a6844', CURL2='#6f5236';
+    g.beginPath();                                                // the curls
+    g.moveTo(-5.4,-26.6);
+    g.quadraticCurveTo(-6.4,-31.6,-2.4,-32.4);
+    g.quadraticCurveTo(-0.4,-33.6,2.0,-32.6);
+    g.quadraticCurveTo(5.4,-32.8,5.8,-29.6);
+    g.quadraticCurveTo(6.4,-27.4,5.6,-26.2);
+    g.quadraticCurveTo(4.2,-29.8,1.6,-30.0);
+    g.quadraticCurveTo(-2.6,-30.6,-5.4,-26.6);
+    g.closePath();
+    g.fillStyle=CURL; g.fill(); g.strokeStyle=C.ink; g.lineWidth=1.3; g.stroke();
+    g.strokeStyle=CURL2; g.lineWidth=0.9; g.globalAlpha=0.8;      // curl swirls
+    g.beginPath(); g.arc(-3.0,-30.2,1.5,0.4,3.6); g.stroke();
+    g.beginPath(); g.arc(0.6,-31.2,1.6,0.2,3.4); g.stroke();
+    g.beginPath(); g.arc(3.8,-29.8,1.4,0.5,3.8); g.stroke();
+    g.globalAlpha=1;
+    g.fillStyle=C.ink;                                            // watching it all
+    g.beginPath(); g.arc(-1.8,-25.8,0.9,0,6.3); g.fill();
+    g.beginPath(); g.arc( 2.6,-25.8,0.9,0,6.3); g.fill();
+    g.strokeStyle=C.ink; g.lineWidth=1.0;
+    g.beginPath(); g.arc(0.6,-23.2,1.5,0.5,2.6); g.stroke();
+    g.restore();
+  }
+
   /* --- the young woman (a touch bigger — an adult in a small dinghy) --- */
   g.save(); g.translate(6,-4);
   g.translate(0,5); g.scale(1.15,1.15); g.translate(0,-5);
@@ -477,12 +578,25 @@ function drawRowboat(e,G){
   g.rotate(lean);
   g.strokeStyle='#3b3f4a'; g.lineWidth=7.2; g.lineCap='round';
   g.beginPath(); g.moveTo(0,4); g.lineTo(-1,-22); g.stroke();
+  /* the yellow PFD: black collar trim, a black
+     centre zip with a pull, and a waist strap with its buckle */
   g.fillStyle='#e8c245'; g.strokeStyle=C.ink; g.lineWidth=1.8;
   g.beginPath();
   g.moveTo(-9,-24); g.lineTo(9,-24); g.lineTo(10,-2); g.lineTo(-10,-2); g.closePath();
   g.fill(); g.stroke();
-  g.strokeStyle='#c8a52f'; g.lineWidth=1.2; g.globalAlpha=0.8;
-  g.beginPath(); g.moveTo(0,-24); g.lineTo(0,-2); g.stroke(); g.globalAlpha=1;
+  g.save();
+  g.beginPath(); g.moveTo(-9,-24); g.lineTo(9,-24); g.lineTo(10,-2); g.lineTo(-10,-2); g.closePath(); g.clip();
+  g.globalAlpha=0.5; g.fillStyle='#d3a92e';                    // panel shading
+  g.fillRect(-10,-9,20,7); g.fillRect(4.6,-24,6,22);
+  g.globalAlpha=1; g.strokeStyle='#26262a'; g.lineWidth=2.6;   // collar trim
+  g.beginPath(); g.moveTo(-9,-23.4); g.lineTo(9,-23.4); g.stroke();
+  g.strokeStyle='#26262a'; g.lineWidth=1.5;                    // the zip
+  g.beginPath(); g.moveTo(0,-23.4); g.lineTo(0.6,-2); g.stroke();
+  g.strokeStyle='#26262a'; g.lineWidth=2.2;                    // waist strap
+  g.beginPath(); g.moveTo(-10,-7.4); g.lineTo(10,-7.4); g.stroke();
+  g.restore();
+  g.fillStyle='#26262a'; g.fillRect(-1.7,-8.8,3.4,3.0);        // buckle
+  g.fillStyle='#9aa0a8'; g.fillRect(-0.4,-14.6,1.6,2.4);       // zipper pull
 
   /* arms: both to the oars when rowing, one raised and waving when she calls */
   const waveA = waving ? Math.sin(e.st*7.2)*0.42 : (md==='waitForJimothy'?Math.sin(e.t*2.2)*0.10:0);
@@ -516,7 +630,7 @@ function drawRowboat(e,G){
   const turn = rowing?0:-0.14;
   g.save(); g.rotate(turn);
   /* HAIR FIRST: dark hair pulled straight back into a ponytail, exactly as in
-     the photograph. Nothing frames the face and nothing piles up under the
+     a clear face silhouette. Nothing frames the face or piles up under the
      hat — a smooth cap over the crown, and a tail hanging behind. */
   const DK='#332924', DK2='#4a3c33';
   g.save();
@@ -562,9 +676,17 @@ function drawRowboat(e,G){
   g.quadraticCurveTo(-4.0,-36.6,-6.3,-34.4);
   g.closePath();
   g.fillStyle=DK; g.fill();
-  g.fillStyle=C.ink;
-  g.beginPath(); g.arc(-2.2,-34,1.0,0,6.3); g.fill();
-  g.beginPath(); g.arc( 2.2,-34,1.0,0,6.3); g.fill();
+  /* sunglasses — two dark lenses and a bridge,
+     sitting where the eyes were, with a temple arm running back */
+  g.fillStyle='#23221f'; g.strokeStyle=C.ink; g.lineWidth=0.9;
+  g.beginPath(); g.ellipse(-2.6,-34.0,2.1,1.7,0,0,6.3); g.fill(); g.stroke();
+  g.beginPath(); g.ellipse( 2.8,-34.0,2.1,1.7,0,0,6.3); g.fill(); g.stroke();
+  g.strokeStyle=C.ink; g.lineWidth=1.1;
+  g.beginPath(); g.moveTo(-0.6,-34.4); g.lineTo(0.8,-34.4); g.stroke();      // bridge
+  g.beginPath(); g.moveTo(-4.6,-34.6); g.lineTo(-6.2,-34.2); g.stroke();     // temple arm
+  g.save(); g.globalAlpha=0.5; g.fillStyle='#8fa0a8';                        // lens glint
+  g.beginPath(); g.ellipse(-3.2,-34.6,0.7,0.5,0.5,0,6.3); g.fill();
+  g.beginPath(); g.ellipse( 2.2,-34.6,0.7,0.5,0.5,0,6.3); g.fill(); g.restore();
   if(waving){                                    // calling: mouth open
     g.beginPath(); g.ellipse(0,-30.4,2.0,2.4,0,0,6.3);
     g.fillStyle='#8d4a44'; g.fill();
@@ -573,16 +695,22 @@ function drawRowboat(e,G){
     g.strokeStyle=C.ink; g.lineWidth=1.1;
     g.beginPath(); g.arc(0,-31.4,2.6,0.35,2.75); g.stroke();
   }
-  /* the wide pale straw hat — it lifts a little in the breeze but stays on */
+  /* a wide white sun hat — a soft floppy brim that lifts
+     a little in the breeze but stays on, with faint woven stripes */
   const hatTilt=Math.sin(e.t*1.1)*0.035;
   g.save(); g.rotate(hatTilt);
   g.beginPath(); g.ellipse(0,-40,17.5,4.6,0,0,6.3);
-  g.fillStyle='#efe2bd'; g.fill(); g.strokeStyle=C.ink; g.lineWidth=1.9; g.stroke();
+  g.fillStyle='#f4efe2'; g.fill(); g.strokeStyle=C.ink; g.lineWidth=1.9; g.stroke();
+  g.save(); g.clip();
+  g.globalAlpha=0.5; g.strokeStyle='#d8cdb2'; g.lineWidth=1.0;   // woven rings
+  g.beginPath(); g.ellipse(0,-40,13.5,3.4,0,0,6.3); g.stroke();
+  g.beginPath(); g.ellipse(0,-40,10.0,2.5,0,0,6.3); g.stroke();
+  g.restore(); g.globalAlpha=1;
   g.beginPath();
   g.moveTo(-8.4,-40); g.quadraticCurveTo(-8.0,-50,0,-50.5);
   g.quadraticCurveTo(8.0,-50,8.4,-40); g.closePath();
-  g.fillStyle='#efe2bd'; g.fill(); g.strokeStyle=C.ink; g.lineWidth=1.9; g.stroke();
-  g.fillStyle='#5a4a3c';
+  g.fillStyle='#f4efe2'; g.fill(); g.strokeStyle=C.ink; g.lineWidth=1.9; g.stroke();
+  g.fillStyle='#d8cdb2';                          // the soft band
   g.beginPath();
   g.moveTo(-8.5,-41.4); g.quadraticCurveTo(0,-39.6,8.5,-41.4);
   g.lineTo(8.2,-44.6); g.quadraticCurveTo(0,-42.8,-8.2,-44.6); g.closePath(); g.fill();
@@ -823,47 +951,136 @@ function drawSeal(e,t){
   const g=ctx; g.save(); g.translate(e.x,e.y);
   g.scale(((e.face||1)<0?-1:1)*1.28*(e.s||1),1.28*(e.s||1));
   const SK='#8d8b86', SK2='#6f6d69', PALE='#b3b0a8';
-  /* the show-off: rolls onto his back and waves a flipper about */
+  /* the show-off: rolls right over onto his back — one continuous animal,
+     belly up, head tipped back, waving a fore flipper while the hind
+     flippers kick spray at the other end. No circles-joined-together. */
   if(e.silly>0){
     g.rotate(Math.sin(e.silly*3.0)*0.10);
     g.save(); g.translate(0,(e.bob||0));
-    g.beginPath(); g.moveTo(-26,4); g.quadraticCurveTo(-8,-12,10,-8);
-    g.quadraticCurveTo(22,-5,26,4); g.closePath();
-    g.fillStyle=SK; g.fill(); g.strokeStyle=C.ink; g.lineWidth=2.1; g.stroke();
-    g.save(); g.clip(); g.globalAlpha=0.4; g.fillStyle=PALE;
-    g.beginPath(); g.ellipse(-2,2,20,5,0,0,6.3); g.fill(); g.restore();
-    /* the waving fore flipper */
-    const wv=Math.sin(e.silly*9.0)*0.5;
-    g.save(); g.translate(4,-7); g.rotate(-0.9+wv);
-    g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(9,-5,15,-2);
-    g.quadraticCurveTo(9,3,0,4); g.closePath();
+    /* hind flippers first, behind the body — two fans kicking out of the water */
+    const kick=Math.sin(e.silly*11)*0.35;
+    g.save(); g.translate(-23,-1); g.rotate(-0.5+kick);
+    g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(-7,-8,-11,-7);
+    g.quadraticCurveTo(-9,-2.6,-7.5,-0.5); g.quadraticCurveTo(-9.5,1.4,-12,5);
+    g.quadraticCurveTo(-7,6,0,3); g.closePath();
     g.fillStyle=SK2; g.fill(); g.strokeStyle=C.ink; g.lineWidth=1.8; g.stroke();
-    g.restore();
-    /* the head tipped back, whiskers and all */
-    inkEllipse(g,18,-9,7.6,6.6,3,SK,C.ink,1.9);
-    g.fillStyle=C.ink; g.beginPath(); g.arc(20.2,-11.4,1.3,0,6.3); g.fill();
-    g.beginPath(); g.arc(24.4,-8.0,1.1,0,6.3); g.fill();
-    g.strokeStyle=C.ink; g.lineWidth=0.8; g.globalAlpha=0.55;
-    for(let i=0;i<3;i++){ g.beginPath(); g.moveTo(23,-7.6+i*1.0); g.lineTo(30,-9.6+i*2.1); g.stroke(); }
+    g.strokeStyle=C.ink; g.lineWidth=0.7; g.globalAlpha=0.5;
+    g.beginPath(); g.moveTo(-2,0.4); g.lineTo(-9,-5); g.moveTo(-2,1.8); g.lineTo(-10,3.6); g.stroke();
+    g.globalAlpha=1; g.restore();
+    /* ONE silhouette: rump → round belly up → chest → throat → chin and
+       nose pointing up → forehead rolling back down into the water */
+    g.beginPath();
+    g.moveTo(-24,6);
+    g.quadraticCurveTo(-21,-3,-13,-6);              // rump rises out of the water
+    g.quadraticCurveTo(-5,-10.5,5,-10);             // the round belly, up in the air
+    g.quadraticCurveTo(12,-9.3,16,-6.6);            // chest
+    g.quadraticCurveTo(18.6,-4.8,20.0,-7.0);        // throat — head tips back
+    g.quadraticCurveTo(20.6,-10.6,22.6,-12.6);      // chin up
+    g.quadraticCurveTo(24.6,-14.2,26.6,-13.0);      // round nose and crown, skyward
+    g.quadraticCurveTo(29.2,-11.0,29.4,-7.2);       // forehead rolls over
+    g.quadraticCurveTo(29.4,-2.4,27.0,6);           // back of the head into the sea
+    g.closePath();
+    g.fillStyle=SK; g.fill(); g.strokeStyle=C.ink; g.lineWidth=2.1; g.stroke();
+    g.save(); g.clip();
+    /* the pale belly of a harbour seal, and his dapples along the flank */
+    g.globalAlpha=0.5; g.fillStyle='#c9c5ba';
+    g.beginPath(); g.ellipse(-1,-6,14,4.6,-0.06,0,6.3); g.fill();
+    g.globalAlpha=0.5; g.fillStyle=SK2;
+    for(let i=0;i<10;i++){
+      g.beginPath();
+      g.ellipse(-20+hash01(e.x+i*5)*46,-1+hash01(e.x+i*9)*7,1.7,1.2,0,0,6.3); g.fill();
+    }
+    g.globalAlpha=0.30; g.fillStyle='#3c3a37';      // waterline shadow
+    g.fillRect(-30,3.4,62,8);
+    g.restore(); g.globalAlpha=1;
+    /* face, tipped back: a big glad eye mid-head, nostril on the raised
+       nose, whiskers fanning up toward the sky he is showing off to */
+    g.fillStyle=C.ink;
+    g.beginPath(); g.arc(24.4,-9.4,1.6,0,6.3); g.fill();
+    g.fillStyle='#fff'; g.beginPath(); g.arc(24.9,-9.9,0.6,0,6.3); g.fill();
+    g.fillStyle=C.ink;
+    g.beginPath(); g.ellipse(24.4,-13.0,0.75,0.5,0.7,0,6.3); g.fill();   // nostril
+    g.strokeStyle=C.ink; g.lineWidth=0.75; g.globalAlpha=0.55;
+    for(let i=0;i<4;i++){
+      g.beginPath(); g.moveTo(23.8,-12.6);
+      g.quadraticCurveTo(22.2-i*0.5,-15.2-i*0.8,20.6-i*1.3,-16.8-i*0.9); g.stroke();
+    }
+    g.globalAlpha=0.8; g.lineWidth=1.0;              // a happy open jaw line
+    g.beginPath(); g.moveTo(21.0,-10.4); g.quadraticCurveTo(21.8,-11.8,23.0,-12.4); g.stroke();
     g.globalAlpha=1;
+    /* one fore flipper lying soft along the belly… */
+    g.save(); g.translate(6.5,-7.8); g.rotate(0.42);
+    g.beginPath(); g.ellipse(0,0,4.8,2.1,0,0,6.3);
+    g.fillStyle=SK; g.fill(); g.strokeStyle=C.ink; g.lineWidth=1.5; g.stroke();
+    g.strokeStyle=C.ink; g.lineWidth=0.6; g.globalAlpha=0.5;
+    g.beginPath(); g.moveTo(-2.4,0.6); g.lineTo(3.4,-0.4);
+    g.moveTo(-2.0,1.3); g.lineTo(3.6,0.8); g.stroke();
+    g.globalAlpha=1; g.restore();
+    /* …and the other one up and WAVING — rooted on the chest, held clear
+       of the face so the wave never covers his expression */
+    const wv=Math.sin(e.silly*9.0)*0.42;
+    g.save(); g.translate(12.0,-8.2); g.rotate(-2.05+wv);
+    g.beginPath(); g.moveTo(0,0);
+    g.quadraticCurveTo(7,-3.4,12.4,-2.8); g.quadraticCurveTo(14.2,-2.1,13.4,-0.4);
+    g.quadraticCurveTo(7.6,1.8,0,3.0); g.closePath();
+    g.fillStyle=SK; g.fill(); g.strokeStyle=C.ink; g.lineWidth=1.7; g.stroke();
+    g.strokeStyle=C.ink; g.lineWidth=0.65; g.globalAlpha=0.5;   // flipper digits
+    for(let i=0;i<3;i++){ g.beginPath(); g.moveTo(3.4,0.5+i*0.7); g.lineTo(11.6,-1.9+i*0.9); g.stroke(); }
+    g.globalAlpha=1; g.restore();
     g.restore();
+    /* splash rings and a few thrown droplets */
     g.strokeStyle='#e6eeee'; g.globalAlpha=0.55; g.lineWidth=1.5;
     for(let i=0;i<3;i++){ g.beginPath(); g.ellipse(0,7,22+i*12+Math.sin(t*3+i)*4,3.4+i,0,0,6.3); g.stroke(); }
+    g.globalAlpha=0.7; g.fillStyle='#eef4f4';
+    for(let i=0;i<4;i++){
+      const q=(e.silly*2.1+i*0.6)%1;
+      g.beginPath(); g.arc(-26-q*8+i*3,2-Math.sin(q*Math.PI)*13,1.3+q,0,6.3); g.fill();
+    }
     g.globalAlpha=1;
     g.restore(); return;
   }
   if(e.mode==='swim'){
     const d=clamp(e.dive||0,0,1.6), sub=d>0?Math.sin(clamp(d,0,1.6)/1.6*Math.PI)*11:0;
     g.save(); g.translate(0,(e.bob||0)+sub);
-    // the back breaking the surface
-    g.beginPath(); g.moveTo(-22,6); g.quadraticCurveTo(-6,-6,8,-3);
-    g.quadraticCurveTo(18,-1,22,6); g.closePath();
+    /* ONE continuous animal breaking the surface: the low back astern,
+       shoulders thickening into a neck, the neck rising into a small round
+       head with a blunt dog-like muzzle — never a hump with a ball on it. */
+    g.beginPath();
+    g.moveTo(-23,7);                                 // stern, at the waterline
+    g.quadraticCurveTo(-16,-2.5,-6,-4.5);            // the long low back
+    g.quadraticCurveTo(3,-6,10,-5.4);                // shoulders
+    g.quadraticCurveTo(15.4,-4.9,17.6,-8.4);         // the neck rises
+    g.quadraticCurveTo(18.6,-13.6,22.8,-14.2);       // crown of the head
+    g.quadraticCurveTo(26.6,-14.4,28.2,-11.8);       // forehead
+    g.quadraticCurveTo(29.6,-9.8,28.6,-8.6);         // the blunt muzzle
+    g.quadraticCurveTo(27.2,-7.6,26.2,-5.6);         // chin
+    g.quadraticCurveTo(24.6,-2.2,25.2,7);            // throat back to the sea
+    g.closePath();
     g.fillStyle=SK; g.fill(); g.strokeStyle=C.ink; g.lineWidth=2; g.stroke();
-    inkEllipse(g,16,-6,7.4,6.4,3,SK,C.ink,1.9);            // head
-    g.fillStyle=C.ink; g.beginPath(); g.arc(18.4,-7.6,1.3,0,6.3); g.fill();
-    g.beginPath(); g.arc(22.2,-4.6,1.0,0,6.3); g.fill();    // nose
+    g.save(); g.clip();
+    g.globalAlpha=0.5; g.fillStyle=SK2;              // harbour-seal dapples
+    for(let i=0;i<9;i++){
+      g.beginPath();
+      g.ellipse(-18+hash01(e.x+i*5)*40,-2-hash01(e.x+i*11)*8,1.7,1.2,0,0,6.3); g.fill();
+    }
+    g.globalAlpha=0.32; g.fillStyle=PALE;            // wet sheen along the back
+    g.beginPath(); g.ellipse(0,-3,16,2.4,-0.08,0,6.3); g.fill();
+    g.globalAlpha=0.30; g.fillStyle='#3c3a37';       // waterline shadow
+    g.fillRect(-28,3.6,60,8);
+    g.restore(); g.globalAlpha=1;
+    /* the face: big dark eye with a glint, nostril slit, whisker fan */
+    g.fillStyle=C.ink;
+    g.beginPath(); g.arc(22.6,-11.2,1.5,0,6.3); g.fill();
+    g.fillStyle='#fff'; g.beginPath(); g.arc(23.1,-11.7,0.55,0,6.3); g.fill();
+    g.fillStyle=C.ink;
+    g.beginPath(); g.ellipse(27.6,-9.9,0.75,0.5,-0.5,0,6.3); g.fill();
     g.strokeStyle=C.ink; g.lineWidth=0.7; g.globalAlpha=0.5;
-    for(let i=0;i<3;i++){ g.beginPath(); g.moveTo(21,-4.4+i*0.9); g.lineTo(27,-6+i*1.9); g.stroke(); }
+    for(let i=0;i<4;i++){
+      g.beginPath(); g.moveTo(26.8,-8.6);
+      g.quadraticCurveTo(29.4,-8.2+i*0.8,32.4,-8.8+i*1.6); g.stroke();
+    }
+    g.globalAlpha=0.75; g.lineWidth=0.9;             // the faintly amused mouth
+    g.beginPath(); g.moveTo(27.4,-7.6); g.quadraticCurveTo(26.2,-6.6,24.8,-6.6); g.stroke();
     g.globalAlpha=1;
     g.restore();
     // ripples where the body meets the water

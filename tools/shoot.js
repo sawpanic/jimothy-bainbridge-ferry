@@ -6,7 +6,7 @@ const { launchChromium } = require('./playwright-browser');
 const fs = require('fs');
 const path = require('path');
 
-const file = process.argv[2] || 'jimothy_17.html';
+const file = process.argv[2] || 'index.html';
 const outdir = process.argv[3] || 'shots';
 const phone = process.argv.includes('--phone');
 const portrait = process.argv.includes('--portrait');

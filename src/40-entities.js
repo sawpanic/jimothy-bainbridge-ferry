@@ -415,19 +415,35 @@ function drawSwing(e,G){
   g.save();
   g.strokeStyle=C.ink; g.lineCap='round';
   const lx=e.x-92, rx=e.x+92, by=FLOOR;
-  g.lineWidth=13; g.beginPath(); g.moveTo(lx,by); g.lineTo(e.x-52,e.y-6); g.stroke();
-  g.beginPath(); g.moveTo(rx,by); g.lineTo(e.x+54,e.y-2); g.stroke();
+  // uprights extend beyond the branch so the top beam visibly rests in them
+  g.lineWidth=13; g.beginPath(); g.moveTo(lx,by); g.lineTo(e.x-49,e.y-18); g.stroke();
+  g.beginPath(); g.moveTo(rx,by); g.lineTo(e.x+51,e.y-15); g.stroke();
   g.strokeStyle='#dcd6c6'; g.lineWidth=9.4;
-  g.beginPath(); g.moveTo(lx,by); g.lineTo(e.x-52,e.y-6); g.stroke();
-  g.beginPath(); g.moveTo(rx,by); g.lineTo(e.x+54,e.y-2); g.stroke();
+  g.beginPath(); g.moveTo(lx,by); g.lineTo(e.x-49,e.y-18); g.stroke();
+  g.beginPath(); g.moveTo(rx,by); g.lineTo(e.x+51,e.y-15); g.stroke();
   // uneven top branch
   g.strokeStyle=C.ink; g.lineWidth=15;
   g.beginPath(); g.moveTo(e.x-104,e.y+6); g.quadraticCurveTo(e.x,e.y-11,e.x+110,e.y+2); g.stroke();
   g.strokeStyle='#d3ccbb'; g.lineWidth=11;
   g.beginPath(); g.moveTo(e.x-104,e.y+6); g.quadraticCurveTo(e.x,e.y-11,e.x+110,e.y+2); g.stroke();
-  // rope knots
+  // azure cord lashes the branch into both upright crotches
+  const AZ='#3d9bc9', AZ2='#2f7ba3';
+  for(const j of [[e.x-51,e.y-6,-0.25],[e.x+52,e.y-3,0.22]]){
+    g.save(); g.translate(j[0],j[1]); g.rotate(j[2]);
+    g.strokeStyle=C.ink; g.lineWidth=3.4;
+    for(let k=-1;k<=1;k++){ g.beginPath(); g.moveTo(-7+k*3.4,9); g.lineTo(4+k*3.4,-10); g.stroke(); }
+    g.strokeStyle=AZ; g.lineWidth=2;
+    for(let k=-1;k<=1;k++){ g.beginPath(); g.moveTo(-7+k*3.4,9); g.lineTo(4+k*3.4,-10); g.stroke(); }
+    g.strokeStyle=AZ2; g.lineWidth=1.8;
+    g.beginPath(); g.moveTo(-8,2); g.lineTo(7,-1); g.stroke();
+    g.restore();
+  }
+  // the hanging knots use the same bright cord
   g.strokeStyle=C.ink; g.lineWidth=2;
   for(const kx of [e.x-22,e.x+22]){
+    g.strokeStyle=C.ink; g.lineWidth=3.2;
+    g.beginPath(); g.ellipse(kx,e.y-2,5,7,0,0,6.3); g.stroke();
+    g.strokeStyle=AZ; g.lineWidth=1.8;
     g.beginPath(); g.ellipse(kx,e.y-2,5,7,0,0,6.3); g.stroke();
   }
   // the two ropes
@@ -435,7 +451,7 @@ function drawSwing(e,G){
   const sx2=e.x+22+Math.sin(e.ang)*e.L, sy2=e.y-2+Math.cos(e.ang)*e.L;
   g.strokeStyle=C.ink; g.lineWidth=4.4;
   g.beginPath(); g.moveTo(e.x-22,e.y-2); g.lineTo(sx1,sy1); g.moveTo(e.x+22,e.y-2); g.lineTo(sx2,sy2); g.stroke();
-  g.strokeStyle='#c9b98f'; g.lineWidth=2.6;
+  g.strokeStyle=AZ; g.lineWidth=2.6;
   g.beginPath(); g.moveTo(e.x-22,e.y-2); g.lineTo(sx1,sy1); g.moveTo(e.x+22,e.y-2); g.lineTo(sx2,sy2); g.stroke();
   // plank seat
   g.save(); g.translate(s[0],s[1]); g.rotate(e.ang*0.55);
